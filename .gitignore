@@ -11,3 +11,6 @@ wheels/
 
 # crash log written by kodacad.py
 kodacad-crash.log
+
+# launcher
+launch-kodacad.sh
