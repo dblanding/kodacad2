@@ -106,6 +106,29 @@ def supervise(cmd, timeout, mem_limit, cancelled=None, tick=None,
     return status, proc.returncode
 
 
+def check_result(op, info):
+    """'' if the worker's volumes are consistent with `op`, else a short
+    description of what is wrong. A fuse is at least as big as each input
+    and at most their sum; a cut lies between A-B and A; a common between
+    0 and the smaller input. The tolerance is loose on purpose (0.1 % of
+    the combined volume): the failures this catches lose whole parts."""
+    va, vb, vr = info.get("va"), info.get("vb"), info.get("vr")
+    if va is None or vb is None or vr is None:
+        return ""                       # cannot check
+    eps = 1e-3 * (va + vb) + 1e-6
+    if op == "fuse":
+        lo, hi = max(va, vb) - eps, va + vb + eps
+    elif op == "cut":
+        lo, hi = max(va - vb, 0.0) - eps, va + eps
+    else:                               # common
+        lo, hi = -eps, min(va, vb) + eps
+    if lo <= vr <= hi:
+        return ""
+    return (f"result volume {vr:.6g}, but it must lie between "
+            f"{max(lo, 0.0):.6g} and {hi:.6g} (inputs {va:.6g} and "
+            f"{vb:.6g})")
+
+
 def _describe_stop(status, verb, timeout, mem_limit):
     if status == "timeout":
         return (f"{verb} was stopped after {timeout:.0f} s -- it was "
@@ -180,6 +203,31 @@ def run_boolean(op, a, b, parent=None, timeout=None, mem_limit=None,
             if not info.get("done") or info.get("null"):
                 return None, (f"{verb} failed -- the parts could not be "
                               f"combined.")
+            bad = check_result(op, info)
+            if bad:
+                try:        # KEEP-FAILED-S183 (diagnostic)
+                    import shutil
+                    home = os.path.expanduser("~")
+                    shutil.copyfile(pa, os.path.join(
+                        home, "kodacad_bool_fail_a.brep"))
+                    shutil.copyfile(pb, os.path.join(
+                        home, "kodacad_bool_fail_b.brep"))
+                    print("[safe_boolean] inputs saved to "
+                          "~/kodacad_bool_fail_a.brep / _b.brep")
+                except Exception as e:
+                    print(f"[safe_boolean] could not save inputs: {e}")
+                print(f"[safe_boolean] {op} rejected: {bad}; "
+                      f"valid={info.get('valid')}")
+                return None, (f"{verb} gave an inconsistent result "
+                              f"(parts were lost) and it was discarded; "
+                              f"nothing was changed. Equal-diameter round "
+                              f"parts whose axes cross, or surfaces that "
+                              f"only just touch, are the usual cause: "
+                              f"change a diameter slightly, or overlap "
+                              f"the parts a little more.")
+            if info.get("valid") is False:
+                print(f"[safe_boolean] {op}: result is not valid "
+                      f"(BRepCheck), volumes look consistent")
             result = TopoDS_Shape()
             if not BRepTools.Read_s(result, po, BRep_Builder()) \
                     or result.IsNull():

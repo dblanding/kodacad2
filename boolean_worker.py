@@ -25,8 +25,21 @@ faulthandler.enable()
 from OCP.BRep import BRep_Builder
 from OCP.BRepAlgoAPI import (BRepAlgoAPI_Common, BRepAlgoAPI_Cut,
                              BRepAlgoAPI_Fuse)
+from OCP.BRepCheck import BRepCheck_Analyzer
+from OCP.BRepGProp import BRepGProp
 from OCP.BRepTools import BRepTools
+from OCP.GProp import GProp_GProps
 from OCP.TopoDS import TopoDS_Shape
+
+def _vol(shape):
+    """Absolute volume of `shape`, or None if it cannot be computed."""
+    try:
+        p = GProp_GProps()
+        BRepGProp.VolumeProperties_s(shape, p)
+        return abs(p.Mass())
+    except Exception:
+        return None
+
 
 OPS = {"fuse": BRepAlgoAPI_Fuse, "cut": BRepAlgoAPI_Cut,
        "common": BRepAlgoAPI_Common}
@@ -60,7 +73,15 @@ def main(op_name, a_path, b_path, out_path):
     null = res is None or res.IsNull()
     if not null:
         BRepTools.Write_s(res, out_path)
-    print(json.dumps({"done": done, "errors": errors, "null": null}))
+    info = {"done": done, "errors": errors, "null": null}
+    if not null:
+        # volumes for the caller's sanity check (see safe_boolean)
+        info["va"], info["vb"], info["vr"] = _vol(a), _vol(b), _vol(res)
+        try:
+            info["valid"] = bool(BRepCheck_Analyzer(res).IsValid())
+        except Exception:
+            info["valid"] = None
+    print(json.dumps(info))
 
 
 if __name__ == "__main__":

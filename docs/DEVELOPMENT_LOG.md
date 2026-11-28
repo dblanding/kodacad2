@@ -7785,3 +7785,40 @@ Doug built the American S-20 crane and took twelve unordered notes. Agreed first
 - Fix: face_offset_server.py try_offsets retries once on a STEP-round-tripped copy ("flat"), finding the picked face by area+centre. The one-shot face_offset_worker.py is NOT changed (it prints JSON on stdout; STEP progress text would spoil it). Doug verified the whole tutorial live through Step 7 (+3 mm on the semicircular top of the upright).
 - Tutorial: Step 7 restored with the semicircular top of the upright as the pick; the two surviving countersinks are visible in the ghost. Supersedes the earlier "Step 7 removed" and "narrow cones" log notes (those blamed the countersinks, which the diagnostics do not support).
 - Open: which operation gives faces/edges their locations (the extrusion fallback uses a face Transform; Defeaturing results were flat); worker path unpatched; the Step 4 claim that a far-away feature can block any pick is less well supported now.
+
+## 2026-11-27
+
+### UI niggles: parallel cline focus, Level View, Units button (Doug)
+- Parallel construction line: after the click that creates a line, the viewport had the keyboard focus, so a typed new offset went nowhere (the calculator worked because it pushes values to the tool directly). m2d.py now calls `win.lineEdit.setFocus()` after both "line created" prompts (same fix as `_catch_pt`, Session 63). Other click-to-pick tools were checked by reading only: their prompts do not invite a typed value.
+- Level View (Z up) moved from the Utility menu to the viewport RMB menu, directly under Fit (kodacad.py, mainwindow.py docstring, README, TESTING_CHECKLIST).
+- The status-bar "Units: mm" label is now a drop-down button (QToolButton, InstantPopup, checked QActionGroup: mm / in / ft / m) that calls `setUnits`. The four Utility -> set Units items and their helper functions are gone. Open dialogs that show a units label only update it when they refresh. Units are not saved in the .kcad (reset to mm on launch).
+
+## 2026-11-28
+
+### Fuse of four equal-diameter bars: a wrong result was accepted silently; volume check added
+- Symptom (Doug): four 8 in diameter bars in a flat rectangle (cyl_1 and cyl_4 long, cyl_2 and cyl_3 short; cyl_1 by angular pull, cyl_2 by linear pull, cyl_3 a copy of cyl_2 moved, cyl_4 a copy of cyl_1 moved; cyl_1 and cyl_2 first fused fine at 36 in, then lengthened with Move Face). Fusing cyl_2 into cyl_1: fine. Fusing cyl_2 and cyl_3 (and later all three): cyl_3 vanished, leaving a scar (groove) in cyl_1 where it should have joined. No freeze, and OpenCascade reported success.
+- Why it got through: safe_boolean only checked that the worker was done and returned a non-null shape. The guard rails (time limit, memory cap, Cancel) catch a runaway, not a wrong answer.
+- Fix: boolean_worker.py now reports the volumes of A, B and the result (BRepGProp) plus the BRepCheck validity; `safe_boolean.check_result()` rejects a result outside the possible range: fuse [max(A,B), A+B], cut [A-B, A], common [0, min(A,B)], with a loose tolerance (0.1 % of A+B). On rejection: message "gave an inconsistent result ... discarded; nothing was changed" and a console line `[safe_boolean] fuse rejected: ...`. The bounds logic was tested offline on ten synthetic cases; the OpenCascade side is untested outside Doug's runs. Patch script: boolean-sanity-check.py.
+- Diagnostic (temporary): keep-failed-bool-inputs.py adds a `KEEP-FAILED-S183` block that saves the two inputs of a rejected result as ~/kodacad_bool_fail_a.brep and _b.brep. probe_bool_fail.py (not committed) replays that fuse: as is, with A / B / both put through a STEP round trip, and with fuzzy values 1e-5, 1e-4, 1e-3, each in its own supervised process. Remove the KEEP-FAILED-S183 block by hand once a real failure is understood (a plain `git restore safe_boolean.py` would also drop the sanity check once that is committed).
+- NOT reproduced: reloaded from the saved .kcad (fuse-frame.kcad), all four bars fused in one run without a problem. In the original live session, every single pair fused fine in both orders (cyl_1 + cyl_2, cyl_1 + cyl_3, cyl_3 + cyl_1, cyl_4 + cyl_3), so no bar and no pair was bad alone. The failing run was a multi-tool run, where each fuse result is handed straight to the next fuse through BREP files; that run was not repeated before the session was lost. A fresh session rebuilt the same way (Pull, lengthen, position) fused all four without any rejection. The failing state therefore remains unexplained.
+- Facts from the saved file: four separate solids, three faces each (so Move Face left no split faces), cyl_3 and cyl_4 placed by translations (2946.4 mm in X and 1422.4 mm in Z), cyl_1 and cyl_2 at identity, all values exact. No sign of a near-miss position.
+- Possible, unproven: the Nov 26 finding (a live shape can fail an offset that its Save/Load copy survives) may apply to Booleans too. No Boolean failure was captured to test a STEP-flatten retry on, so none was added.
+- Probe lesson: the first probe run used files that did not exist; `BRepTools.Read_s` fails silently and leaves a null shape, which gave "no result" and made the STEP round trip crash. The probe now stops if a file is missing, empty or unreadable.
+
+### The lost live session and the launcher
+- The original live session (16 undo steps) vanished while Doug was re-running the failing fuse. kodacad-crash.log held only two old, unrelated exceptions (Utility -> dump doc), no faulthandler trace; the kernel log showed no out-of-memory kill and no segfault. faulthandler writes native crashes to that file, so a silent exit (for example an X or GL error handler calling exit) is possible. Unproven.
+- Doug's desktop launcher runs `mate-terminal -- bash -c ...`, which closes the terminal when the program ends. launch-kodacad.sh (repo root) now runs KodaCAD with output tee'd to ~/kodacad-terminal.log, sets PYTHONUNBUFFERED, prints the exit status (139 = segfault, 134 = abort, 137 = killed) and waits for Enter. The launcher's Exec line calls the script.
+- log-all-output.py (redirect stdout/stderr to kodacad-crash.log when there is no tty) was NOT applied: it acts only without a terminal, and the launcher has one.
+- stepanalyzer.py still called the PythonOCC method `label.GetLabelName()`, so Utility -> dump doc raised AttributeError. Replaced by a `_label_name()` helper (TDataStd_Name) in fix-stepanalyzer-names.py.
+
+### Guard-rail coverage (audit answer)
+- Fully guarded (separate process, 180 s limit, memory cap, Cancel, plus the new volume check): Boolean dialog Fuse and Subtract, the three Boolean calls in the Pull dialog, the hollow-loft cut and loft fuse in kodacad.py.
+- Partly: Move Face runs in a separate process with time limits (90 s preview, 120 s Apply) but has no memory cap and no Cancel.
+- Unguarded, in-process: Defeaturing, Fillet and Chamfer, Shell (thick solid), the loft's sections step. The Boolean helpers in OCCUtils/Construct.py are unused.
+
+### Align face (HP SolidDesigner style): status
+- Not started. Plan: (1) Move Face reliable (done to the extent above); (2) align to a parallel plane or coaxial cylinder: pick the moving face and a target face, compute the signed gap, feed it to the existing Move Face engine (a "to face" mode in the dialog); (3) a more local engine; (4) tilt onto a non-parallel target and automatic blend remove/re-make. Align inherits Move Face's geometric limits (the -0.5 slot case with clipping countersinks still fails).
+
+### Open
+- If a fuse is rejected: run probe_bool_fail.py on the two saved files and note which variant works. Also test a multi-tool run against separate runs.
+- Move Face: memory cap and Cancel for the offset worker; where per-face locations come from; the one-shot worker has no `flat` retry.
