@@ -82,7 +82,6 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog,
                                QTreeWidgetItemIterator, QVBoxLayout)
 
 from m2d import M2D
-import stepanalyzer
 import docmodel
 import dialog_style
 from mainwindow import MainWindow, dm
@@ -2977,12 +2976,6 @@ def print_part_dict():
     pprint.pprint(dm.part_dict)
 
 
-def dumpDoc():
-    sa = stepanalyzer.StepAnalyzer(document=dm.doc)
-    dumpdata = sa.dump()
-    print(dumpdata)
-
-
 def topoDumpAP():
     if win.activePart:
         Topology.dumpTopology(win.activePart)
@@ -3956,7 +3949,6 @@ if __name__ == "__main__":
         lambda: show_mechanism_dialog(win))
     win.add_function_to_menu("Utility", "print label_dict", print_uid_dict)
     win.add_function_to_menu("Utility", "print part_dict", print_part_dict)
-    win.add_function_to_menu("Utility", "dump doc", dumpDoc)
     win.add_function_to_menu("Utility", "Topology of Act Prt", topoDumpAP)
     win.add_function_to_menu("Utility", "Check Active Part",
                              checkActivePart)
