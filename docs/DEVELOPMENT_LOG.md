@@ -7809,7 +7809,7 @@ Doug built the American S-20 crane and took twelve unordered notes. Agreed first
 - The original live session (16 undo steps) vanished while Doug was re-running the failing fuse. kodacad-crash.log held only two old, unrelated exceptions (Utility -> dump doc), no faulthandler trace; the kernel log showed no out-of-memory kill and no segfault. faulthandler writes native crashes to that file, so a silent exit (for example an X or GL error handler calling exit) is possible. Unproven.
 - Doug's desktop launcher runs `mate-terminal -- bash -c ...`, which closes the terminal when the program ends. launch-kodacad.sh (repo root) now runs KodaCAD with output tee'd to ~/kodacad-terminal.log, sets PYTHONUNBUFFERED, prints the exit status (139 = segfault, 134 = abort, 137 = killed) and waits for Enter. The launcher's Exec line calls the script.
 - log-all-output.py (redirect stdout/stderr to kodacad-crash.log when there is no tty) was NOT applied: it acts only without a terminal, and the launcher has one.
-- stepanalyzer.py still called the PythonOCC method `label.GetLabelName()`, so Utility -> dump doc raised AttributeError. Replaced by a `_label_name()` helper (TDataStd_Name) in fix-stepanalyzer-names.py.
+- Utility -> dump doc crashed (stepanalyzer.py called the PythonOCC method `label.GetLabelName()`, which OCP lacks). Instead of fixing it, the vestigial menu item, `dumpDoc()` and the `import stepanalyzer` were removed; stepanalyzer.py itself is now unused.
 
 ### Guard-rail coverage (audit answer)
 - Fully guarded (separate process, 180 s limit, memory cap, Cancel, plus the new volume check): Boolean dialog Fuse and Subtract, the three Boolean calls in the Pull dialog, the hollow-loft cut and loft fuse in kodacad.py.
