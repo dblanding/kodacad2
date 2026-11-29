@@ -375,7 +375,6 @@ kodacad2/
   wp_io.py            .kcad session container + workplane save/restore
   m2d.py              2D sketch toolbar
   koda_viewport.py    OCP 3D viewport (AIS_ViewController)
-  stepanalyzer.py     STEP structure analysis utility
   face_offset.py      Move Face geometry (per-face offset, no GUI)
   face_offset_server.py  persistent worker that computes the live preview
   face_offset_worker.py  one-shot worker used by Apply
