@@ -91,6 +91,7 @@ from workplane import face_normal
 import isolated_features
 import safe_boolean
 import face_offset
+import face_gap
 import offset_preview
 
 logger = logging.getLogger(__name__)
@@ -1964,6 +1965,9 @@ class MoveFaceDialog(_FacePickMixin, QDialog):
         self.setWindowTitle("Move Face")
         self.setModal(False)
         self._init_face_pick()
+        self._target = None       # To Face target: dict, see _on_target_pick
+        self._arming = False      # next click is the target, not a pick
+        self._tilt = None         # TOFACE-TILT: pending tilt result
         self._info = dialog_style.InfoWindow(main_win, "Move Face details")
         self._full_status = ""    # complete texts for the info window;
         self._full_preview = ""   # the dialog shows one elided line each
@@ -1990,7 +1994,7 @@ class MoveFaceDialog(_FacePickMixin, QDialog):
         rows.addWidget(dialog_style.row_label("Faces"), 1, 0)
         self.faces_edit = QLineEdit()
         self.faces_edit.setReadOnly(True)
-        rows.addWidget(self.faces_edit, 1, 1, 1, 2)
+        rows.addWidget(self.faces_edit, 1, 1)   # TOFACE-LAYOUT: Clear sits at (1, 2)
         rows.addWidget(dialog_style.row_label("Distance"), 2, 0)
         # A plain line edit (like Pull's), not a spin box: the RPN
         # calculator can fill it, and it can show the yellow 'needs a
@@ -2007,6 +2011,19 @@ class MoveFaceDialog(_FacePickMixin, QDialog):
         rows.addWidget(self.dist_edit, 2, 1)
         self.units_label = QLabel(win.units)
         rows.addWidget(self.units_label, 2, 2)
+        self.target_label = dialog_style.row_label("Target")
+        self.target_edit = QLineEdit()
+        self.target_edit.setReadOnly(True)
+        self.target_btn = QPushButton("Pick")
+        self.target_btn.setCheckable(True)
+        self.target_btn.setAutoDefault(False)
+        self.target_btn.setToolTip("Then click the face to move to (on any part)")
+        self.target_btn.clicked.connect(self._on_target_btn)
+        rows.addWidget(self.target_label, 3, 0)
+        rows.addWidget(self.target_edit, 3, 1)
+        rows.addWidget(self.target_btn, 3, 2)
+        for _w in (self.target_label, self.target_edit, self.target_btn):
+            _w.setVisible(False)
         rows.setColumnStretch(1, 1)
         lay.addLayout(rows)
         # the RPN calculator can fill the distance
@@ -2018,10 +2035,15 @@ class MoveFaceDialog(_FacePickMixin, QDialog):
                                  "type the distance.")
         self.live_box.setChecked(True)
         opts.addWidget(self.live_box)
-        self.clear_btn = QPushButton("Clear Picks")
+        self.toface_box = QCheckBox("To Face")
+        self.toface_box.setToolTip("Move the picked face(s) until they meet a target face (parallel planes or coaxial cylinders; the target may be on any part). The distance is worked out for you.")
+        self.toface_box.toggled.connect(self._on_toface_toggled)
+        opts.addWidget(self.toface_box)
+        self.clear_btn = QPushButton("Clear")
+        self.clear_btn.setToolTip("Clear the picked faces")
         self.clear_btn.clicked.connect(self._on_clear)
         self.clear_btn.setAutoDefault(False)
-        opts.addWidget(self.clear_btn)
+        rows.addWidget(self.clear_btn, 1, 2)
         lay.addLayout(opts)
 
         self.preview_label = QLabel()
@@ -2112,6 +2134,9 @@ class MoveFaceDialog(_FacePickMixin, QDialog):
             return 0.0
 
     def _dist_changed(self, _text=""):
+        if self._tilt is not None and self.dist_edit.text().strip():
+            self._tilt = None     # the user typed a distance instead
+            self._erase_ghost()
         dialog_style.set_awaiting(self.dist_edit,
                                   abs(self._dist_value()) < 1.0e-9)
         self._schedule_offset()
@@ -2141,6 +2166,14 @@ class MoveFaceDialog(_FacePickMixin, QDialog):
              "picked face). <b>Red</b> = suspect narrow face.</p>"
              "<p>Not for faces bounded by fillets (blends): remove them "
              "first (Defeaturing), move the face, then re-fillet.</p>"
+             "<p><b>To Face</b>: tick it, pick the face to move (a plain "
+             "click replaces the previous pick; box-select picks several), press "
+             "<b>Pick</b> and click the target face (any part, shown "
+             "cyan). The distance needed to reach it is filled in for "
+             "you. A target plane that is NOT parallel tilts the single "
+             "picked plane onto it instead (no distance). Coaxial "
+             "cylinders also work; nothing else yet. "
+             "It is a one-time move, not a lasting constraint.</p>"
              "<p>The dialog stays open after Apply; each Apply is one "
              "undo step.</p>",
              "<p><b>Part</b> (the active part):<br>%s</p>" % (
@@ -2192,11 +2225,19 @@ class MoveFaceDialog(_FacePickMixin, QDialog):
 
     def _extra_groups(self):
         cached = win._display_prep_cache.get(win.activePartUID)
+        groups = []
         if (self._suspects and cached is not None
                 and self._suspects_shape is not None
                 and self._suspects_shape.IsSame(cached[1])):
-            return [([f for _w, f in self._suspects], self.SUSPECT_RGB)]
-        return []
+            groups.append(([f for _w, f in self._suspects],
+                           self.SUSPECT_RGB))
+        t = self._target
+        if (t is not None and cached is not None
+                and t['uid'] == win.activePartUID
+                and any(t['face'].IsSame(f)
+                        for f in Topology.Topo(cached[1]).faces())):
+            groups.append(([t['face']], self.TARGET_RGB))
+        return groups
 
     def _suspect_text(self):
         """Look for narrow leftover faces (slivers, forgotten chamfers)
@@ -2228,14 +2269,261 @@ class MoveFaceDialog(_FacePickMixin, QDialog):
     def _on_pick(self, shapeList, *args):
         if not shapeList:
             return
+        if self._arming:
+            self._on_target_pick(shapeList)
+            return
+        # TOFACE-REPLACE: in To Face mode a plain click starts a new
+        # pick (a box-select, which arrives one shape at a time with
+        # display.box_selecting set, and Ctrl+click are left alone).
+        if (self.toface_box.isChecked()
+                and not getattr(display, "box_selecting", False)
+                and not (QApplication.keyboardModifiers() &
+                         Qt.KeyboardModifier.ControlModifier)):
+            self.face_stack = []
         changed, err = self._pick_update(shapeList)
         if err:
             self._update_status(err)
             return
         self._update_status()
         if changed:
+            self._recompute_gap()
             self._schedule_preview()
             self._schedule_offset()
+
+    # -- To Face mode (Milestone 1) ---------------------------------
+    TARGET_RGB = (0.1, 0.75, 0.9)
+
+    def _on_toface_toggled(self, on):
+        for w in (self.target_label, self.target_edit, self.target_btn):
+            w.setVisible(on)
+        if on:
+            self._update_status("To Face: pick the face(s) to move, then "
+                                "press Pick and click the target face.")
+            self._recompute_gap()
+        else:
+            self._arming = False
+            self.target_btn.setChecked(False)
+            self._clear_target()
+            self._update_status()
+            self._start_picking()
+        try:
+            self.adjustSize()
+        except Exception:
+            pass
+
+    def _on_target_btn(self, checked):
+        self._arming = bool(checked)
+        if checked:
+            self._update_status("Click the target face (on any part).")
+        else:
+            self._update_status()
+        self._start_picking()
+
+    def _owner_of_face(self, face):
+        """(uid, displayed shape) of the displayed part holding `face`."""
+        for uid, cached in list(win._display_prep_cache.items()):
+            if cached is None:
+                continue
+            try:
+                for f in Topology.Topo(cached[1]).faces():
+                    if face.IsSame(f):
+                        return uid, cached[1]
+            except Exception:
+                continue
+        return None, None
+
+    def _on_target_pick(self, shapeList):
+        try:
+            face = TopoDS.Face_s(shapeList[-1])
+        except Exception:
+            self._update_status("Pick a face (not an edge or vertex).")
+            return
+        uid, disp = self._owner_of_face(face)
+        if uid is None:
+            self._update_status("That face is not on a displayed part.")
+            return
+        if uid == win.activePartUID and \
+                any(face.IsSame(f) for f in self.face_stack):
+            self._update_status("The target cannot be one of the faces "
+                                "being moved.")
+            return
+        workPart, _ref, pairs = _defeaturing_workpart(uid)
+        mapped = _defeaturing_map_picked_faces([face], workPart, pairs)
+        desc = face_gap.describe_face(mapped[0] if mapped else face)
+        self._clear_target()
+        name = str(dm.label_dict.get(uid, {}).get('name', uid))
+        self._target = {'uid': uid, 'face': face, 'disp': disp,
+                        'desc': desc, 'name': name,
+                        'src': dm.part_dict.get(uid, {}).get('shape')}
+        self.target_edit.setText(f"{desc.get('kind', '?')} on {name}")
+        self.target_btn.setChecked(False)
+        self.target_btn.setText("Change")
+        self._arming = False
+        print(f"[to-face] target on {name}: {desc}", flush=True)
+        try:
+            win.set_face_colors(uid, [face], self.TARGET_RGB)
+        except Exception as e:
+            print(f"[to-face] could not colour the target: {e}")
+        self._recompute_gap()
+        self._start_picking()
+
+    def _clear_target(self):
+        t = self._target
+        self._target = None
+        self.target_edit.setText("")
+        self.target_btn.setText("Pick")
+        if t is not None:
+            try:
+                win.set_face_colors(t['uid'], [t['face']], None)
+            except Exception as e:
+                print(f"[to-face] could not remove the target colour: {e}")
+
+    def _recompute_gap(self):
+        """Fill Distance with the gap from the picked face(s) to the
+        target (To Face mode only)."""
+        if not self.toface_box.isChecked() or self._target is None \
+                or not self.face_stack:
+            return
+        if self._tilt is not None:
+            self._drop_preview()
+        t = self._target
+        # TOFACE-STALE: compare the part's stored shape, not the display
+        # shape (which can be rebuilt while the part is unchanged)
+        cur = dm.part_dict.get(t['uid'], {}).get('shape')
+        if cur is None or t.get('src') is None or not cur.IsSame(t['src']):
+            print(f"[to-face] target stale: stored shape "
+                  f"{'missing' if cur is None else 'replaced'}", flush=True)
+            self._target = None
+            self.target_edit.setText("")
+            self.target_btn.setText("Pick")
+            self.dist_edit.setText("")
+            self._update_status("The target part has changed; press Pick "
+                                "and click the target face again.")
+            return
+        uid = win.activePartUID
+        workPart, ref, pairs = _defeaturing_workpart(uid)
+        seeds = _defeaturing_map_picked_faces(list(self.face_stack),
+                                              workPart, pairs)
+        if not seeds:
+            self._update_status("No usable faces to move.")
+            return
+        if t['uid'] == uid:
+            try:
+                chain = face_offset.tangent_chain(ref, self.face_stack)
+            except Exception:
+                chain = []
+            if any(t['face'].IsSame(f) for f in chain):
+                self.dist_edit.setText("")
+                self._update_status("The target moves with the picked "
+                                    "faces (it is tangent to one); pick a "
+                                    "different target.")
+                return
+        descs = [face_gap.describe_face(f) for f in seeds]
+        if len(descs) == 1:
+            plan, perr = face_gap.tilt_plan(descs[0], t['desc'])
+            if plan is not None:
+                self._start_tilt(plan, workPart, ref, seeds[0])
+                return
+            if perr:
+                self.dist_edit.setText("")
+                self._update_status(perr)
+                return
+        gap, err = face_gap.gap_to_face(descs, t['desc'])
+        print(f"[to-face] picked {[d.get('kind') for d in descs]} -> "
+              f"target {t['desc'].get('kind')}: gap "
+              f"{gap if gap is not None else err}", flush=True)
+        if gap is None:
+            self.dist_edit.setText("")
+            self._update_status(err)
+            return
+        if abs(gap) < 1.0e-6:
+            self.dist_edit.setText("")
+            self._update_status("The face is already on the target "
+                                "(gap 0).")
+            return
+        val = gap / win.unitscale
+        self.dist_edit.setText(("%.6f" % val).rstrip("0").rstrip("."))
+        self._update_status(f"To Face: moving {val:.4g} {win.units} "
+                            f"reaches the target.")
+
+    # TOFACE-TILT -----------------------------------------------------
+    def _start_tilt(self, plan, workPart, ref, seed):
+        """Compute the tilt now (it is quick), show the ghost, and keep the
+        result in self._tilt for Apply. No distance is involved."""
+        import math
+        self._drop_preview()          # also clears any old tilt
+        self.dist_edit.setText("")
+        dialog_style.set_awaiting(self.dist_edit, False)
+        result, err = face_gap.draft_to_plane(workPart, seed, plan)
+        deg = math.degrees(plan["theta"])
+        print(f"[to-face] tilt {deg:.3f} deg about hinge {plan['hinge']} "
+              f"-> {'ok' if result is not None else err}", flush=True)
+        if result is None:
+            self._update_status(err)
+            return
+        solid = face_offset.as_solid(result)
+        ok, v0, v1 = face_offset.sane(workPart, result)
+        if solid is None or not ok:
+            self._update_status("The tilted result looks wrong, so it "
+                                "was discarded.")
+            return
+        self._tilt = {"result": solid, "workPart": workPart, "ref": ref,
+                      "deg": deg}
+        if self.live_box.isChecked():
+            self._show_ghost(solid)
+            self._show_delta(solid, workPart)
+        dv = (v1 - v0) / (win.unitscale ** 3)
+        self._set_preview_text(
+            f"Preview: tilt {deg:.3g} degrees, volume {dv:+.4g} "
+            f"{win.units}\u00b3. Heavy lines = the changed edges. "
+            f"Apply to commit.")
+        self._update_status(f"To Face: tilting {deg:.3g} degrees reaches "
+                            f"the target.")
+
+    def _apply_tilt(self):
+        tl = self._tilt
+        uid = win.activePartUID
+        cached = win._display_prep_cache.get(uid)
+        if cached is None or not cached[1].IsSame(tl["ref"]):
+            self._tilt = None
+            self._update_status("The part has changed; pick again.")
+            return
+        newPart, workPart, deg = tl["result"], tl["workPart"], tl["deg"]
+        ok, v0, v1 = face_offset.sane(workPart, newPart)
+        if not ok:
+            self._update_status("The result looks wrong, so nothing was "
+                                "changed.")
+            return
+        print(f"[MoveFace] tilt {deg:.3f} deg: volume {v0:.3f} -> "
+              f"{v1:.3f} ({v1 - v0:+.3f})", flush=True)
+        self._clear_preview(redraw=False)   # colours belong to the old shape
+        self.face_stack = []
+        self._drop_preview()                # also clears self._tilt
+        self._suspects = []
+        self._advice = ""
+        self._after_toface_apply()
+        committed, cmsg = _commit_shape(uid, newPart, "MoveFace")
+        if committed:
+            dv = (v1 - v0) / (win.unitscale ** 3)
+            self._update_status(
+                f"Tilted {deg:.3g} degrees onto the target; volume "
+                f"{dv:+.4g} {win.units}\u00b3. Ctrl+Z undoes.")
+        else:
+            self._update_status(cmsg)
+        self._refresh_header()
+        self._start_picking()
+
+    def _after_toface_apply(self):
+        try:
+            self._clear_target()   # TOFACE-FRESH: each Apply starts clean
+        except Exception as e:
+            print(f"[to-face] could not clear the target: {e}")
+        t = self._target
+        if t is not None and t['uid'] == win.activePartUID:
+            self._target = None       # its face belongs to the old shape
+            self.target_edit.setText("")
+            self.target_btn.setText("Pick")
+        self.dist_edit.setText("")
 
     def _on_clear(self):
         self.face_stack = []
@@ -2269,6 +2557,7 @@ class MoveFaceDialog(_FacePickMixin, QDialog):
         self._shown_key = None
         self._raw_cache = None
         self._failed = None
+        self._tilt = None
         self._erase_ghost()
         self._set_preview_text("")
 
@@ -2513,6 +2802,8 @@ class MoveFaceDialog(_FacePickMixin, QDialog):
 
     def _request_offset(self):
         """Work out what the preview should show now and queue it."""
+        if self._tilt is not None:
+            return                # a tilt preview is showing
         if not self.live_box.isChecked():
             return
         uid = win.activePartUID
@@ -2679,6 +2970,9 @@ class MoveFaceDialog(_FacePickMixin, QDialog):
         if not self.face_stack:
             self._update_status("Pick at least one face before Apply.")
             return
+        if self._tilt is not None:
+            self._apply_tilt()
+            return
         dist_user = self._dist_value()
         if abs(dist_user) < 1.0e-9:
             self._update_status("Enter a distance (negative removes "
@@ -2738,6 +3032,8 @@ class MoveFaceDialog(_FacePickMixin, QDialog):
         self._drop_preview()
         self._suspects = []
         self._advice = ""
+        if self.toface_box.isChecked():
+            self._after_toface_apply()
         committed, cmsg = _commit_shape(uid, newPart, "MoveFace")
         if committed:
             dv = (v1 - v0) / (win.unitscale ** 3)
@@ -2771,6 +3067,10 @@ class MoveFaceDialog(_FacePickMixin, QDialog):
                 self._clear_preview()
             except Exception:
                 pass
+        try:
+            self._clear_target()
+        except Exception:
+            pass
         win.clearCallback()
         try:
             self._info.hide()
