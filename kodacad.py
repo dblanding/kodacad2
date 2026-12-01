@@ -2268,6 +2268,7 @@ class MoveFaceDialog(_FacePickMixin, QDialog):
 
     def _on_pick(self, shapeList, *args):
         if not shapeList:
+            print("[pick] click hit nothing", flush=True)
             return
         if self._arming:
             self._on_target_pick(shapeList)
@@ -2304,6 +2305,8 @@ class MoveFaceDialog(_FacePickMixin, QDialog):
             self._arming = False
             self.target_btn.setChecked(False)
             self._clear_target()
+            if self._tilt is not None:      # TOFACE-UNTICK
+                self._drop_preview()        # ghost + changed-edge lines
             self._update_status()
             self._start_picking()
         try:
