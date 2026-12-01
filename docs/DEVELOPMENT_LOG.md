@@ -7862,3 +7862,13 @@ Doug built the American S-20 crane and took twelve unordered notes. Agreed first
 ### To Face: final checks
 - Doug repeated the sequence face, Pick, target many times with the last patch: the dialog responds consistently. Un-ticking To Face after a tilt preview now clears both the cyan target and the ghost of the tilted face. Reloaded sessions show the parts in their saved colours.
 - To Face is considered finished for planes and coaxial cylinders (including tilts up to 80 degrees per step, in any direction and about any hinge). Remaining items are listed under "Not tested or not done" in the 2026-11-30 entry.
+
+### Viewport RMB menu: View by Curr WP
+- Request (Doug): look straight down the active workplane from the RMB menu, just below Fit. The view cube only turns the view to the six faces and edges of the world, and it is not available during an operation; the RMB menu is.
+- The RMB menu is now Fit, View by Curr WP, Level View (Z up). The item looks down the active workplane's W axis (the eye on the +W side, looking toward -W) with V up on the screen, so U is to the right. Only the direction changes: no fit, zoom and pan are kept, as with a click on the view cube. With no active workplane it shows a message and changes nothing.
+- How: `KodaViewport.view_along_wp(w_dir, v_dir)` (koda_viewport.py) calls `view.SetProj(w)` (the same call the view cube click uses; its vector points from the target toward the eye) and then sets the camera's up vector to V, the call Level View already uses. `MainWindow.viewByCurrWp` (mainwindow.py) reads `activeWp.wDir` and `activeWp.vDir`. Those are updated when a workplane is repositioned (wp_position_dialog.py copies them from the scratch plane), so a moved or tilted workplane works. U to the right was checked by hand: screen right is direction x up, which comes out as U for a camera looking along -W with V up.
+- README (RMB row of the mouse table) and the manual checklist were updated. Doug tried it in the GUI and it works.
+
+### Docs for To Face
+- New concept page docs/concepts/aligning-faces.md (what To Face does for planes, cylinders and tilts, using it, how a tilt works, what it will not do), listed in docs/INDEX.md; README has a feature bullet and a "Dynamic modeling" bullet that links to it, and face_gap.py is in the file list.
+- Not written yet: a To Face step in the Moving Faces tutorial (needs screenshots) and a line about the target colour in its colour table. The target is drawn opaque cyan, the preview ghost translucent cyan; if that confuses people, the target colour is one constant (`TARGET_RGB` in MoveFaceDialog).
