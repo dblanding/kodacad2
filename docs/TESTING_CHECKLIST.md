@@ -257,6 +257,10 @@ mentions "Done"/"Nudge" buttons means those icons/controls.)
       `[reparent]` line.
 - [ ] MMB drag in the outer ring of the viewport spins the view about the
       line of sight; RMB menu -> Level View (Z up) puts Z up.
+- [ ] RMB menu -> View by Curr WP (just below Fit): the view turns to look
+      straight down the active workplane, U to the right, V up; it works
+      during an operation, keeps the zoom and pan, and with no active
+      workplane it only shows a message. Try a workplane on a tilted face.
 - [ ] Animate Mechanism: `crane_lift.py` plays; Export video... makes an
       .mp4 (needs ffmpeg).
 

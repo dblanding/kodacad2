@@ -2851,6 +2851,23 @@ class MainWindow(QMainWindow):
             self.statusBar().showMessage(
                 "Level View: not possible while looking along Z.", 5000)
 
+    def viewByCurrWp(self):
+        """Viewport RMB menu -> View by Curr WP: look straight down the
+        active workplane's W axis, U to the right, V up."""
+        wp = self.activeWp
+        if wp is None:
+            self.statusBar().showMessage(
+                "View by Curr WP: there is no active workplane.", 5000)
+            return
+        w = (wp.wDir.X(), wp.wDir.Y(), wp.wDir.Z())
+        v = (wp.vDir.X(), wp.vDir.Y(), wp.vDir.Z())
+        if self.canvas.view_along_wp(w, v):
+            self.statusBar().showMessage(
+                "Looking down the workplane (U right, V up).", 4000)
+        else:
+            self.statusBar().showMessage(
+                "View by Curr WP: could not set the view.", 5000)
+
     def redraw_after_shape_replace(self, ref_entry, old_uids):
         """After dm.replace_shape() (which calls parse_doc()), rebuild
         the tree and redraw the modified part AND every other instance

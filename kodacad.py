@@ -4268,6 +4268,9 @@ if __name__ == "__main__":
     # Session 179 (Doug): the View Cube now covers the view directions,
     # so the RMB menu starts with 'Fit' (no 'Draw' submenu).
     win.popMenu.addAction("Fit", win.fitAll)
+    # Doug, Dec 1: look down the active workplane (the view cube is not
+    # available during an operation; this menu is).
+    win.popMenu.addAction("View by Curr WP", win.viewByCurrWp)
     # Doug, Nov 27: Level View belongs with Fit, not under Utility.
     win.popMenu.addAction("Level View (Z up)", win.levelView)
 

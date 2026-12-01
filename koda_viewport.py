@@ -965,6 +965,24 @@ class KodaViewport(QWidget):
             print(f"[level view] failed: {e}")
             return False
 
+    def view_along_wp(self, w_dir, v_dir):
+        """Look straight down a workplane: the eye on the +W side looking
+        toward -W, with V up on the screen (so U is to the right).
+        w_dir / v_dir are (x, y, z) in world coordinates. Direction only,
+        no fit, like a click on the view cube. Returns False on failure."""
+        if self.view is None:
+            return False
+        try:
+            from OCP.gp import gp_Dir
+            self.view.SetProj(w_dir[0], w_dir[1], w_dir[2])
+            self.view.Camera().SetUp(gp_Dir(v_dir[0], v_dir[1], v_dir[2]))
+            self.view.Redraw()
+            self.update()
+            return True
+        except Exception as e:
+            print(f"[view by wp] failed: {e}")
+            return False
+
     def mouseMoveEvent(self, event):
         if self._press_pos is not None:
             dx = event.position().x() - self._press_pos.x()
