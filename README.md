@@ -20,6 +20,9 @@ A from-scratch 3D CAD application
     * Modify parts directly, even ones you didn't build: remove
       features (**Defeaturing**) and push or pull faces (**Move Face**)
       with a live preview
+    * Align one face to another -- parallel, coaxial or even tilted,
+      on the same part or a different one -- with **Move Face → To
+      Face**, again with no feature history
     * Select, recolor, move and delete whole groups of parts with a box
     * Animate a mechanism (Geneva drive, four-bar linkage, a crane lift)
       with a slider, trace the path of a point, and export the motion as
@@ -44,6 +47,19 @@ directly, the way the HP/CoCreate lineage did:
   one removes it (opens a hole up for a clearance fit). Faces that must
   move with the one you picked show in yellow, and heavy green or
   magenta lines mark exactly what changes.
+* **Move Face → To Face** -- the direct-modeling "make this face line
+  up with that one". Tick *To Face*, click the face to move, press
+  **Pick** and click the face it should meet, on the same part or any
+  other (even one that has been moved or rotated). If the two are
+  parallel planes, or coaxial cylinders, KodaCAD works out the
+  distance for you. If the target plane is **tilted**, the face is
+  swung about the line where the two planes meet until it lies exactly
+  in the target, and its neighbours are extended or trimmed to follow,
+  all with the same live preview. It is a one-time move, not a
+  constraint, and it keeps the part's topology: faces move, none
+  appears or disappears. See
+  [Aligning one face to another](docs/concepts/aligning-faces.md) for
+  how it works and what it will not do.
 * **Defeaturing** -- remove a hole, a pocket, a blend or a whole
   isolated feature, and the surrounding faces heal over the gap.
 * **They work together.** When OpenCascade cannot build an offset, Move
@@ -378,6 +394,8 @@ kodacad2/
   face_offset.py      Move Face geometry (per-face offset, no GUI)
   face_offset_server.py  persistent worker that computes the live preview
   face_offset_worker.py  one-shot worker used by Apply
+  face_gap.py         To Face: gap and tilt arithmetic (plain Python)
+                      plus a thin OCP layer that reads a face
   offset_preview.py   Qt client for the preview worker
   mechanism_dialog.py Animate Mechanism dialog (slider, Trace, video)
   video_export.py     frame list + ffmpeg command for Export video...

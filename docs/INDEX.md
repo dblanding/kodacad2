@@ -10,6 +10,9 @@ One short page per idea; each is the single place that idea is explained.
 - [Sessions and files: .kcad, STEP, Load, Import](concepts/sessions-and-files.md)
   -- what a session file is, what Save/Load/Import/Export each do, what is
   not saved, and why `/` stays clean.
+- [Aligning one face to another (Move Face: To Face)](concepts/aligning-faces.md)
+  -- how a face is moved to meet a target face (parallel, coaxial or
+  tilted, on any part), and what it will not do.
 
 ## Learn by doing (tutorials)
 
