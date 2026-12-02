@@ -264,6 +264,31 @@ mentions "Done"/"Nudge" buttons means those icons/controls.)
 - [ ] Animate Mechanism: `crane_lift.py` plays; Export video... makes an
       .mp4 (needs ffmpeg).
 
+## 2D Translate / Rotate (Dec 2026)
+Toolbar: two new buttons just below Slot / 2D Fillet. Geometry elements
+only (construction lines and circles are left alone). 2D edits are not
+undoable, so try these on a scratch workplane.
+- [ ] Translate: click one line (turns orange), click a second, Enter,
+      pick FROM, move the cursor (yellow ghost follows), click TO: the
+      elements are moved; the tool restarts at the select step.
+- [ ] Clicking a selected element again un-selects it; box select picks
+      several; clicking something that is not a geometry element is
+      ignored.
+- [ ] Translate array: type 4, Enter (nothing selected: it waits), select
+      a slot (4 pieces), Enter, FROM, TO: the original stays and 3
+      copies follow at 1x, 2x, 3x the offset. Total number 1 = move.
+- [ ] Typed points: at FROM / TO / center, `x,y` works (in the current
+      units).
+- [ ] Rotate: select a slot, Enter, pick a center, type 30, Enter: a
+      ghost shows it rotated; Enter again applies. Counter-clockwise
+      seen looking down the workplane.
+- [ ] Rotate array: select a slot, type 6, Enter, center, 60, Enter,
+      Enter: six slots, 60 degrees apart. Arcs and circles rotate too.
+- [ ] Zero angle / same FROM and TO: a message, nothing changes.
+- [ ] End Operation (middle click) at any step: ghost and orange
+      highlight disappear (on the next mouse move at the latest).
+- [ ] Save / reload: the moved and copied geometry comes back.
+
 ## Known Open Issues (not yet fixed -- don't re-report, do check they haven't gotten WORSE)
 
 - **Imported top-level assemblies surviving save/reload -- FIXED

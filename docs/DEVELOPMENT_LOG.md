@@ -7872,3 +7872,13 @@ Doug built the American S-20 crane and took twelve unordered notes. Agreed first
 ### Docs for To Face
 - New concept page docs/concepts/aligning-faces.md (what To Face does for planes, cylinders and tilts, using it, how a tilt works, what it will not do), listed in docs/INDEX.md; README has a feature bullet and a "Dynamic modeling" bullet that links to it, and face_gap.py is in the file list.
 - Not written yet: a To Face step in the Moving Faces tutorial (needs screenshots) and a line about the target colour in its colour table. The target is drawn opaque cyan, the preview ghost translucent cyan; if that confuses people, the target colour is one constant (`TARGET_RGB` in MoveFaceDialog).
+
+## 2026-12-02
+
+### 2D Translate and Rotate tools (from Pyurcad)
+- Request (Doug): bring Pyurcad's Translate and Rotate into the 2D toolbox, just below Slot and 2D Fillet. Each either moves the selected geometry or makes an array of it (a slot rotated about a point, or six slots 60 degrees apart).
+- Decisions (Doug): prompts like the other 2D tools, no dialog; the array count is the TOTAL number of items including the original, as in the 3D arrays (1 = just move; 6 at 60 degrees = the original plus 5 copies); geometry elements only (construction lines and circles are left alone); the tool restarts at its first step after each use, like the other tools; a yellow preview.
+- Flow: select elements (click, box select; clicking a selected one again un-selects it; they show orange), type the total number if wanted (default 1), Enter. Translate: pick FROM, then TO (the preview follows the cursor). Rotate: pick the centre, type the angle in degrees (counter-clockwise seen looking down the workplane), Enter shows the preview, Enter again applies. Points can also be typed as x,y.
+- How: `xform2d.py` is plain Python (moves and rotates the profile prims; test_xform2d.py); `M2D._xf_*` in m2d.py is the tool (one callback for both, driven by a stage), with its own ghost and highlight AIS cleaned up on the first mouse move after the tool ends. The result is checked (every edge built) before the originals are removed. translate.gif and rotate.gif were already in icons/.
+- Not undoable (2D edits are outside the undo, docs/UNDO-REDO.md). A stage-driven test with stub objects passed offline; the GUI side (orange highlight, ghost, un-select by clicking again) has not been run.
+

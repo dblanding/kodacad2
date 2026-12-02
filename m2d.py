@@ -2477,6 +2477,426 @@ class M2D:
                 consider("carc", ca, abs(dc - r))
         return best[0]
 
+    # ---- Translate / Rotate (pyurcad translate, rotate) ----
+    # Select profile elements, then either move them or make an array.
+    # The arithmetic lives in xform2d.py (plain Python, tested offline).
+    # Number = TOTAL items incl. the original (as in the 3D arrays):
+    # 1 = just move; 6 at 60 deg = original + 5 copies.
+
+    _XF_YELLOW = (1.0, 1.0, 0.0)
+    _XF_ORANGE = (1.0, 0.5, 0.0)
+
+    def translate(self):
+        self._xf_start("translate")
+
+    def translateC(self, shapeList, *args):
+        self._xf_callback(shapeList, args)
+
+    def rotate(self):
+        self._xf_start("rotate")
+
+    def rotateC(self, shapeList, *args):
+        self._xf_callback(shapeList, args)
+
+    def _xf_start(self, kind):
+        self._xf_stop_move()
+        self._xf_erase()
+        cb = self.translateC if kind == "translate" else self.rotateC
+        self.win.registerCallback(cb)
+        self.win.lineEdit.setFocus()
+        self.win.xyPtStack = []
+        try:
+            self.win.canvas.register_move_callback(self._xf_move)
+        except Exception:
+            pass
+        self._xf_reset(kind)
+
+    def _xf_stop_move(self):
+        try:
+            self.win.canvas.unregister_move_callback(self._xf_move)
+        except Exception:
+            pass
+
+    def _xf_reset(self, kind, prefix=""):
+        """Back to the first step (select), like the other 2D tools."""
+        self._xf_erase()
+        self._xf = {"kind": kind, "stage": "select", "items": [],
+                    "n": 1, "p1": None, "center": None, "angle": None}
+        try:
+            self.display.SetSelectionModeEdge()
+        except Exception:
+            pass
+        self._xf_prompt(prefix)
+
+    def _xf_prompt(self, prefix=""):
+        st = self._xf
+        n = st["n"]
+        stage = st["stage"]
+        if stage == "select":
+            txt = f"Select elements ({len(st['items'])}); Enter when done"
+            if n > 1:
+                txt += f"; total {n}"
+            txt += ". ? = help"
+        elif stage == "from":
+            txt = "Pick FROM point (or type x,y)"
+        elif stage == "to":
+            txt = "Pick TO point (or type x,y)"
+            if n > 1:
+                txt += f" [{n} items]"
+        elif stage == "center":
+            txt = "Pick center of rotation (or type x,y)"
+        elif st["angle"] is not None:
+            txt = (f"Angle {st['angle']:g}: Enter to apply, "
+                   "or type another")
+        else:
+            txt = "Type angle in degrees, then Enter"
+            if n > 1:
+                txt += f" [step, {n} items]"
+        self.win.statusBar().showMessage((prefix + " -- " if prefix
+                                          else "") + txt)
+
+    def _xf_show_help(self):
+        """Type ? + Enter: the full explanation, in a window that can stay
+        open while you work."""
+        from PySide6.QtCore import Qt
+        from PySide6.QtWidgets import QMessageBox
+        box = QMessageBox(self.win)
+        box.setWindowTitle("Translate / Rotate")
+        box.setText(
+            "<h3>Translate and Rotate</h3>"
+            "<p>Move geometry elements (lines, circles, arcs), or make an "
+            "<b>array</b> of them. Construction lines and circles are not "
+            "touched.</p>"
+            "<ol>"
+            "<li><b>Select</b> the elements: click, or box select. They "
+            "turn orange. Click a selected element again to un-select "
+            "it.</li>"
+            "<li>For an array, <b>type the total number of items</b> "
+            "(the original counts as one) and press Enter. Typing nothing "
+            "and pressing Enter means 1: just move. You can type the "
+            "number before or after selecting.</li>"
+            "<li><b>Translate:</b> pick the FROM point, then the TO point "
+            "(a yellow preview follows the cursor). In an array, FROM to "
+            "TO is the spacing between items.<br>"
+            "<b>Rotate:</b> pick the center, then type the angle in "
+            "degrees (counter-clockwise is positive, looking down the "
+            "workplane). Enter shows a preview; Enter again applies. In "
+            "an array the angle is the step between items.</li>"
+            "</ol>"
+            "<p>Points can also be typed as <b>x,y</b>. Example: 6 slots, "
+            "60 degrees apart = total 6, angle 60.</p>"
+            "<p>This cannot be undone with Ctrl+Z. Middle-click ends the "
+            "tool.</p>")
+        box.setModal(False)
+        box.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        self._xf_help_box = box
+        box.show()
+
+    def _xf_msg(self, text):
+        self.win.statusBar().showMessage(text)
+
+    # -- display helpers: one orange "selected" AIS, one yellow ghost --
+
+    def _xf_show(self, name, shape, rgb):
+        """Show (or update) the single AIS called name."""
+        if not hasattr(self, "_xf_ais"):
+            self._xf_ais = {}
+        context = self.display.Context
+        ais = self._xf_ais.get(name)
+        if ais is not None:
+            try:
+                ais.SetShape(shape)
+                context.Redisplay(ais, False)
+                context.UpdateCurrentViewer()
+                return
+            except Exception:
+                self._xf_ais.pop(name, None)
+        from OCP.AIS import AIS_Shape
+        from OCP.Quantity import Quantity_Color, Quantity_TypeOfColor
+        ais = AIS_Shape(shape)
+        context.Display(ais, False)
+        try:
+            self.win.canvas._display.add_never_pick(ais)
+        except Exception:
+            pass
+        try:
+            context.SetColor(ais, Quantity_Color(
+                rgb[0], rgb[1], rgb[2],
+                Quantity_TypeOfColor.Quantity_TOC_RGB), False)
+            context.Deactivate(ais)
+        except Exception:
+            pass
+        self._xf_ais[name] = ais
+        context.UpdateCurrentViewer()
+
+    def _xf_erase(self, names=("ghost", "hi")):
+        ais_map = getattr(self, "_xf_ais", None)
+        if not ais_map:
+            return
+        context = self.display.Context
+        for name in names:
+            ais = ais_map.pop(name, None)
+            if ais is None:
+                continue
+            try:
+                context.Remove(ais, False)
+            except Exception:
+                pass
+            try:
+                self.win.canvas._display.remove_never_pick(ais)
+            except Exception:
+                pass
+        try:
+            context.UpdateCurrentViewer()
+        except Exception:
+            pass
+
+    @staticmethod
+    def _xf_compound(edges):
+        from OCP.BRep import BRep_Builder
+        from OCP.TopoDS import TopoDS_Compound
+        builder = BRep_Builder()
+        comp = TopoDS_Compound()
+        builder.MakeCompound(comp)
+        for e in edges:
+            builder.Add(comp, e)
+        return comp
+
+    def _xf_show_selected(self):
+        st = self._xf
+        if not st["items"]:
+            self._xf_erase(("hi",))
+            return
+        self._xf_show("hi", self._xf_compound(
+            [e for (_p, e) in st["items"]]), self._XF_ORANGE)
+
+    def _xf_show_ghost(self, sets):
+        wp = self.win.activeWp
+        edges = [wp._edge_from_prim(p) for s in sets for p in s]
+        if not edges:
+            self._xf_erase(("ghost",))
+            return
+        self._xf_show("ghost", self._xf_compound(edges), self._XF_YELLOW)
+
+    def _xf_move(self, x, y):
+        """Cursor moved: while picking the TO point, ghost the result."""
+        try:
+            st = getattr(self, "_xf", None)
+            cb = self.win.registeredCallback
+            if st is None or cb is None or getattr(
+                    cb, "__name__", "") not in ("translateC", "rotateC"):
+                # the tool ended (End Operation / another tool): tidy up
+                self._xf_stop_move()
+                self._xf_erase()
+                return
+            if st["kind"] != "translate" or st["stage"] != "to":
+                return
+            wp = self.win.activeWp
+            if wp is None:
+                return
+            from snap_engine import screen_to_uv
+            uv = screen_to_uv(self.win.canvas.view, x, y, wp.gpPlane)
+            if uv is None:
+                return
+            import xform2d as X
+            p1 = st["p1"]
+            try:
+                sets, _mv = X.translate_sets(
+                    [p for (p, _e) in st["items"]], st["n"],
+                    uv[0] - p1[0], uv[1] - p1[1])
+            except ValueError:
+                self._xf_erase(("ghost",))
+                return
+            self._xf_show_ghost(sets)
+        except Exception as e:
+            if not getattr(self, "_xf_warned", False):
+                print(f"[translate/rotate preview] disabled: {e}")
+                self._xf_warned = True
+            self._xf_stop_move()
+            self._xf_erase(("ghost",))
+
+    # -- the callback: one function for both tools, driven by stage --
+
+    def _xf_point(self, entry, args):
+        """A point from a typed 'x,y' or from a snap click; else None."""
+        if entry is not None:
+            if entry[0] == "pt":
+                return entry[1]
+            self._xf_msg("Pick a point, or type it as x,y.")
+            return None
+        return self._catch_pt(args)
+
+    def _xf_callback(self, shapeList, args):
+        import xform2d as X
+        st = getattr(self, "_xf", None)
+        wp = self.win.activeWp
+        if st is None or wp is None:
+            return
+        entry = None
+        if self.win.lineEditStack:
+            text = self.win.lineEditStack.pop()
+            if text.strip() == "?":
+                self._xf_show_help()
+                return
+            entry = X.parse_entry(text, self.win.unitscale)
+        stage = st["stage"]
+
+        if stage == "select":
+            self._xf_select(wp, shapeList, entry)
+            return
+
+        if stage == "from":
+            p = self._xf_point(entry, args)
+            if p is None:
+                return
+            st["p1"] = p
+            st["stage"] = "to"
+            self._xf_prompt()
+            return
+
+        if stage == "to":
+            p = self._xf_point(entry, args)
+            if p is None:
+                return
+            self._xf_apply(wp, p[0] - st["p1"][0], p[1] - st["p1"][1])
+            return
+
+        if stage == "center":
+            p = self._xf_point(entry, args)
+            if p is None:
+                return
+            st["center"] = p
+            st["stage"] = "angle"
+            self._xf_prompt()
+            return
+
+        # stage == "angle": a typed number previews, Enter applies
+        if entry is None:
+            return          # clicks mean nothing here
+        if entry[0] == "num":
+            st["angle"] = entry[1]
+            try:
+                sets, _mv = X.rotate_sets(
+                    [p for (p, _e) in st["items"]], st["n"], entry[1],
+                    st["center"])
+                self._xf_show_ghost(sets)
+            except ValueError as e:
+                self._xf_erase(("ghost",))
+                st["angle"] = None
+                self._xf_msg(str(e))
+                return
+            self._xf_prompt()
+        elif entry[0] == "empty":
+            if st["angle"] is None:
+                self._xf_msg("Type the angle in degrees first.")
+            else:
+                self._xf_apply(wp, st["angle"])
+        else:
+            self._xf_msg("Type the angle as a number of degrees.")
+
+    def _xf_select(self, wp, shapeList, entry):
+        st = self._xf
+        if entry is not None:
+            if entry[0] == "num":
+                x = entry[1]
+                if x != int(x) or not (1 <= x <= 999):
+                    self._xf_msg("Total must be a whole number, 1 to 999.")
+                    return
+                st["n"] = int(x)
+            elif entry[0] != "empty":
+                self._xf_msg("Select elements, then press Enter.")
+                return
+            if not st["items"]:
+                self._xf_prompt("Nothing selected yet")
+                return
+            # selection done -> on to the points
+            st["stage"] = "from" if st["kind"] == "translate" else "center"
+            try:
+                self.display.SetSelectionModeNeutral()
+                self.display.Context.ClearSelected(False)
+            except Exception:
+                pass
+            self._xf_prompt()
+            return
+        boxing = getattr(self.display, "box_selecting", False)
+        ignored = 0
+        for shape in shapeList:
+            idx = None
+            for i, (_p, e) in enumerate(wp._elements):
+                if e.IsSame(shape):
+                    idx = i
+                    break
+            if idx is None:
+                ignored += 1
+                continue
+            prim, edge = wp._elements[idx]
+            held = [j for j, (_q, e2) in enumerate(st["items"])
+                    if e2.IsSame(edge)]
+            if held:
+                if not boxing:      # clicking a selected element again
+                    del st["items"][held[0]]    # un-selects it
+                continue
+            st["items"].append((dict(prim), edge))
+        if boxing:
+            # highlight once the box select is over (see delElC)
+            if not getattr(self, "_xf_hi_pending", False):
+                self._xf_hi_pending = True
+                from PySide6.QtCore import QTimer
+                QTimer.singleShot(0, self._xf_hi_deferred)
+        else:
+            self._xf_show_selected()
+        self._xf_refocus()
+        self._xf_prompt("Not a geometry element on this workplane" if ignored and not st["items"] else "")
+
+    def _xf_refocus(self):
+        """Give the keyboard back to the line edit (the viewport click
+        took it), once the click has been fully handled."""
+        from PySide6.QtCore import QTimer
+        QTimer.singleShot(0, self.win.lineEdit.setFocus)
+
+    def _xf_hi_deferred(self):
+        self._xf_hi_pending = False
+        st = getattr(self, "_xf", None)
+        if st is not None and st["stage"] == "select" \
+                and self.win.registeredCallback is not None:
+            self._xf_show_selected()
+            self._xf_prompt()
+            self.win.lineEdit.setFocus()
+
+    def _xf_apply(self, wp, a, b=None):
+        """translate: a, b = du, dv.  rotate: a = angle in degrees."""
+        import xform2d as X
+        st = self._xf
+        prims = [p for (p, _e) in st["items"]]
+        n = st["n"]
+        try:
+            if st["kind"] == "translate":
+                sets, is_move = X.translate_sets(prims, n, a, b)
+            else:
+                sets, is_move = X.rotate_sets(prims, n, a, st["center"])
+            for s in sets:      # build every edge BEFORE changing anything
+                for p in s:
+                    wp._edge_from_prim(p)
+        except ValueError as e:
+            self._xf_msg(str(e))
+            return
+        except Exception as e:
+            self._xf_msg(f"Could not build the result: {e}")
+            return
+        if is_move:
+            for (_p, e) in st["items"]:
+                wp.remove_edge(e)
+        for s in sets:
+            for p in s:
+                wp.add_prim(p)
+        self.win.draw_wp(self.win.activeWpUID)
+        k = len(st["items"])
+        if is_move:
+            done = f"{k} {'moved' if st['kind'] == 'translate' else 'rotated'}"
+        else:
+            done = f"Array of {n} made"
+        self._xf_reset(st["kind"], done)
+
     def delEl(self):
         """Delete selected geometry profile element."""
         wp = self.win.activeWp
@@ -2502,5 +2922,21 @@ class M2D:
         """Callback (collector) for delEl"""
         for shape in shapeList:
             self.win.shapeStack.append(shape)
+        if getattr(self.display, "box_selecting", False):
+            # A box select delivers the shapes one by one while the
+            # viewer is still walking its selection list; deleting and
+            # redrawing right now crashed it (segfault, Dec 2). Wait
+            # until the walk is over, then delete them all at once.
+            if not getattr(self, "_del_pending", False):
+                self._del_pending = True
+                from PySide6.QtCore import QTimer
+                QTimer.singleShot(0, self._delEl_deferred)
+            return
         if self.win.shapeStack:
+            self.delEl()
+
+    def _delEl_deferred(self):
+        self._del_pending = False
+        if self.win.registeredCallback is not None \
+                and self.win.shapeStack:
             self.delEl()
