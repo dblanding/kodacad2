@@ -1,5 +1,43 @@
 """Single source of truth for the KodaCAD application version.
 
+2.7.0 -- 2026-12-03
+* Move Face: To Face. Tick To Face, pick the face to move, press Pick and
+  pick the face it should meet, on the same part or any other (even one
+  that has been moved or rotated). Parallel planes and coaxial cylinders
+  fill in the distance; a TILTED target plane swings the face about the
+  line where the two planes meet (up to 80 degrees per step), with the
+  neighbouring faces extended or trimmed to follow, all with the usual
+  live preview. A one-time move, not a constraint, and it keeps the
+  part's topology. New concept page docs/concepts/aligning-faces.md.
+* 2D Translate and Rotate (new toolbar buttons below Slot and 2D Fillet),
+  from Pyurcad. Select geometry elements (click or box select), then move
+  them, or make an array: type the TOTAL number of items first, as in the
+  3D arrays (1 = just move; 6 at 60 degrees = six slots round a circle).
+  Translate picks a FROM and a TO point, Rotate a center and an angle;
+  points can also be typed as x,y. A yellow preview shows the result
+  before it is applied. Type ? and Enter for a help window. Like all 2D
+  edits these are not covered by Undo.
+* Viewport right-click menu: new 'View by Curr WP' looks straight down the
+  active workplane (U to the right), which also works in the middle of an
+  operation, when the view cube is not available. 'Level View (Z up)'
+  moved here from the Utility menu.
+* The status bar's Units label is now a drop-down button (mm / in / ft /
+  m), replacing four Utility menu items.
+* Booleans check the answer: the volumes of the inputs and the result are
+  compared, and a result that cannot be right (for example a fuse smaller
+  than one of its inputs) is refused instead of accepted. Move Face
+  retries a failed offset once on a STEP round-tripped copy of the part.
+* Fixed: a box select of geometry elements followed by Delete Geometry
+  Element could crash KodaCAD (segmentation fault). A typed offset for a
+  parallel construction line now works straight after the click that made
+  the line. The vestigial Utility -> dump doc item (it raised an error)
+  is gone. launch-kodacad.sh keeps the terminal output in
+  ~/kodacad-terminal.log.
+* Docs: a docs index (docs/INDEX.md) with concept pages and a link
+  checker (tools/check_docs.py); tutorials updated for the newer dialogs
+  (Move Face, lofting, chassis, build-as1-oc-214 and others). Some
+  screenshots still show older dialogs and will be retaken.
+
 2.6.0 -- 2026-11-23
 * Booleans can no longer freeze KodaCAD anywhere: Pull (Add and Remove
   Material) and the Loft's hollow-section cut and fuse now run in the
@@ -157,4 +195,4 @@ save/reload analytic-selection pick fix, naming round-trips, STEP
 header customization.
 """
 
-APP_VERSION = "2.6.0"
+APP_VERSION = "2.7.0"

@@ -7888,3 +7888,11 @@ Doug built the American S-20 crane and took twelve unordered notes. Agreed first
 - **Focus:** after a selection click the viewport kept the keyboard, so the total number could not be typed without clicking in the line edit first. `_xf_refocus` hands focus back once the click has been handled.
 - **Status bar and help:** the status messages were too long for a normal window width. They are now short (about 40 to 65 characters), and typing `?` + Enter in the line edit opens a non-modal help window (`_xf_show_help`) with the full explanation. There is no "?" button because these tools have no dialog.
 - Patch scripts: translate-rotate.py, box-delete-fix.py, xf-focus-help.py (all applied and committed by Doug).
+
+## 2026-12-03
+
+### Version 2.7.0
+- Packaged everything since the v2.6.0 tag (2026-11-23): Move Face To Face, 2D Translate and Rotate, View by Curr WP, Level View and Units moved, the Boolean volume check and the STEP-flatten retry for Move Face, the box-select delete crash fix, the docs index and concept pages. bump-2.7.0.py adds the 2.7.0 block to version.py and sets the version in version.py and pyproject.toml. Part of the reason for doing it now: the Move Face tutorial screenshots should show v2.7.0 in the title bar.
+- Doug tried 2D Translate with Number = 2 on the Jack-o-lantern face (copying the right eye to make the left): it worked.
+- Doug's corrections to this log: the single 81 degree tilt WAS tested and refused (consistent with the 80 degree limit), so it is not an open item. Guard rails for Defeaturing, Fillet, Chamfer, Shell and the draft are on the back burner: the four-bar fuse that prompted them turned out to be routine and finished before the Cancel button ever appeared.
+- Move Face tutorial: still planned, wanting a meaningful example rather than a contrived one; a To Face step and a line about the target colour (opaque cyan; the preview ghost is translucent cyan) are not written yet.
