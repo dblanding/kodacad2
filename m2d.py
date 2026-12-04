@@ -2484,7 +2484,8 @@ class M2D:
     # 1 = just move; 6 at 60 deg = original + 5 copies.
 
     _XF_YELLOW = (1.0, 1.0, 0.0)
-    _XF_ORANGE = (1.0, 0.5, 0.0)
+    _XF_ORANGE = (1.0, 0.45, 0.0)   # = MoveFaceDialog.PICK_RGB
+    _XF_TOPMOST = True
 
     def translate(self):
         self._xf_start("translate")
@@ -2626,6 +2627,18 @@ class M2D:
             context.Deactivate(ais)
         except Exception:
             pass
+        if name == "hi":
+            # the highlight lies exactly on the black profile edges:
+            # thicken it and draw it in the topmost layer so it wins
+            try:
+                ais.SetWidth(3.0)
+            except Exception:
+                pass
+            try:
+                from OCP.Graphic3d import Graphic3d_ZLayerId_Topmost
+                context.SetZLayer(ais, Graphic3d_ZLayerId_Topmost)
+            except Exception as e:
+                print(f"[translate/rotate] topmost layer: {e}")
         self._xf_ais[name] = ais
         context.UpdateCurrentViewer()
 
@@ -2667,6 +2680,7 @@ class M2D:
         if not st["items"]:
             self._xf_erase(("hi",))
             return
+        self._xf_erase(("hi",))    # rebuild, never update in place
         self._xf_show("hi", self._xf_compound(
             [e for (_p, e) in st["items"]]), self._XF_ORANGE)
 
