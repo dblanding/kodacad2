@@ -32,6 +32,7 @@ descriptions; the folders are:
 
 ## Reference and design notes
 
+- [Help topics: one short recipe per tool (the in-app Help window)](help/README.md)
 - [Animate Mechanism: writing a mechanism file](MECHANISMS.md)
 - [Undo/Redo design](UNDO-REDO.md)
 - [Picking architecture](PICKING_ARCHITECTURE.md)

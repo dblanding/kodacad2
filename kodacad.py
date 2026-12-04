@@ -4264,6 +4264,12 @@ if __name__ == "__main__":
     win.add_function_to_menu(
         "Utility", "Clear Line Edit Stack", win.clearLEStack)
     win.add_function_to_menu("Utility", "Calculator", win.launchCalc)
+    win.add_menu("Help")
+    win.add_function_to_menu("Help", "Help Topics...", win.showHelp)
+    from PySide6.QtWidgets import QWhatsThis
+    _wt = QWhatsThis.createAction(win)    # Shift+F1
+    _wt.setText("What's This? (then click a tool)")
+    win._menus["Help"].addAction(_wt)
 
     # Session 179 (Doug): the View Cube now covers the view directions,
     # so the RMB menu starts with 'Fit' (no 'Draw' submenu).
@@ -4373,6 +4379,17 @@ if __name__ == "__main__":
 
     _row = 1
     _col = 0
+    # Help -> What's This?: a click on a button asks it for help; the
+    # filter opens the Help window at the tool's topic (the tool's
+    # name is its handler's name).
+    import help_topics
+    from help_window import HelpClickFilter
+    win._help_filter = HelpClickFilter(win)
+    try:
+        _help_topics = help_topics.load_topics()
+    except ValueError as _e:
+        print(f"[help] topics not loaded: {_e}")
+        _help_topics = []
     for _item in _TOOL_LAYOUT:
         if _item == "SEP":
             if _col == 1:
@@ -4386,6 +4403,14 @@ if __name__ == "__main__":
             continue
         _iconfile, _tip, _handler = _item
         _btn = QToolButton()
+        _tool = getattr(_handler, "__name__", None)
+        if _tool:
+            _btn.setProperty("helpTool", _tool)
+            _btn.installEventFilter(win._help_filter)
+            _topic = help_topics.topic_for_tool(_help_topics, _tool)
+            if _topic is not None:
+                # fallback if the filter does not fire: Qt's bubble
+                _btn.setWhatsThis(_topic.summary)
         _pix = QPixmap(f"icons/{_iconfile}")
         if not _pix.isNull():
             _btn.setIcon(QIcon(_pix))

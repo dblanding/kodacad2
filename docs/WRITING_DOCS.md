@@ -13,6 +13,10 @@ and link to it from everywhere else.** (Single point of truth -- "SPOT".)
            |                           and reference; to each other freely)
            v
      docs/concepts/*.md               how one idea works (the bottom layer)
+
+     docs/help/*.md                   one short recipe per tool, shown in
+                                      the app's Help window; may link down
+                                      to a concept or tutorial
 ```
 
 - **Concept pages** (`docs/concepts/`) never link *up* to a tutorial, the
@@ -26,6 +30,16 @@ and link to it from everywhere else.** (Single point of truth -- "SPOT".)
   explanation: "Save the session (see `[how sessions work](../../docs/concepts/sessions-and-files.md)`)."
 - The **README** keeps orientation and the menu-level picture; detail
   lives in the concept page.
+
+## A help topic
+
+A terse, always-current recipe for one tool, for someone about to use
+it or coming back to it: what it does, numbered steps in the order the
+status bar asks, an example, what it will not do. About 150 words (the
+checker warns past 45 lines); anything longer is a concept page. The
+file format is in `docs/help/README.md`. A topic may end with one
+"More:" link to a concept page or tutorial; concept pages never link
+to topics. When a tool changes, change its topic in the same commit.
 
 ## A concept page
 

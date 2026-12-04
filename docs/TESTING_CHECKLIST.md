@@ -289,6 +289,33 @@ undoable, so try these on a scratch workplane.
       highlight disappear (on the next mouse move at the latest).
 - [ ] Save / reload: the moved and copied geometry comes back.
 
+## Help window (Dec 2026)
+- [ ] Help menu (right end of the menu bar) -> Help Topics...: a window
+      opens with the topic list on the left (groups General, 2D
+      construction, 2D geometry, 2D editing, each in toolbar order)
+      and a welcome text on the right; it stays open while you work.
+- [ ] Clicking topics in the list shows each recipe; headings,
+      numbered steps and bold render properly. The "See Sketching
+      basics" link opens that page in the same window; Back returns.
+- [ ] Start Translate, type ? in the line edit and press Enter: the
+      window opens (or comes forward) at Translate, and the tool is
+      still running with its prompt unchanged. Same for Rotate.
+- [ ] Every 2D tool: start it, type ? + Enter: the window shows that
+      tool's topic (try Slot, Parallel Construction Line, 2D Fillet,
+      Project Face Edges). With no tool running it shows the welcome
+      text.
+- [ ] Help -> What's This? (then click a tool): the cursor changes to
+      an arrow with a ?; clicking a toolbar button opens the Help
+      window at that button's topic, and no tool is started. This
+      includes End Operation and the four Delete buttons. If a small
+      bubble appears instead of the window, the event filter did not
+      fire (report it; the bubble holds the topic's first paragraph).
+- [ ] Shift+F1 does the same as the menu item.
+- [ ] Edit a topic file while KodaCAD runs, close and reopen the window
+      (or press ? again): the new text shows.
+- [ ] Damage a topic file (delete its help block): the window says
+      which file and why, and KodaCAD does not crash.
+
 ## Known Open Issues (not yet fixed -- don't re-report, do check they haven't gotten WORSE)
 
 - **Imported top-level assemblies surviving save/reload -- FIXED

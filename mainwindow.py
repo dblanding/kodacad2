@@ -2223,6 +2223,11 @@ class MainWindow(QMainWindow):
 
     def appendToStack(self):
         """Called when <ret> is pressed on line edit"""
+        if self.lineEdit.text().strip() == "?":
+            # ? + Enter: the Help window, at the running tool's topic
+            self.lineEdit.clear()
+            self.showHelp()
+            return
         self.lineEditStack.append(self.lineEdit.text())
         self.lineEdit.clear()
         cb = self.registeredCallback
@@ -2230,6 +2235,23 @@ class MainWindow(QMainWindow):
             cb([])  # call self.registeredCallback with arg=empty_list
         else:
             self.lineEditStack.pop()
+
+    def showHelp(self, tool=None):
+        """Open the Help window. With no tool given it jumps to the
+        topic of the running operation, if there is one. (A menu
+        action passes a bool; that counts as no tool.)"""
+        if not isinstance(tool, str):
+            import help_topics
+            tool = help_topics.tool_name_of_callback(
+                self.registeredCallback)
+        try:
+            if getattr(self, "_help_win", None) is None:
+                from help_window import HelpWindow
+                self._help_win = HelpWindow(self)
+            self._help_win.show_for_tool(tool)
+        except Exception as e:
+            self.statusBar().showMessage(
+                f"The Help window could not be opened: {e}", 8000)
 
     def setActivePart(self, uid):
         """Change active part status in a coordinated manner."""

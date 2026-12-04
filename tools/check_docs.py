@@ -13,6 +13,8 @@ Checks
          README or the INDEX (concepts never depend on the layers above)
   ERROR  a concept page linking to another concept page outside its final
          "Related" section (no "see X for the explanation" chains)
+  ERROR  a concept page linking to a help topic, or a help topic linking
+         to the README or INDEX; a help topic whose help block is bad
   ERROR  a concept page or tutorial README that INDEX.md does not list
   ERROR  a retired phrase (STALE below) still present in a document
          (found even when the text wraps across lines; it cannot catch a
@@ -26,6 +28,7 @@ from urllib.parse import unquote
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MAX_CONCEPT_LINES = 150
+MAX_HELP_LINES = 45
 SKIP_DIRS = {".git", ".venv", "node_modules", "OCCUtils", "src", "__pycache__"}
 # History is allowed to mention anything.
 STALE_EXEMPT = {os.path.join("docs", "DEVELOPMENT_LOG.md")}
@@ -102,6 +105,8 @@ def kind(rel):
         return "concept"
     if rel.startswith("tutorials/"):
         return "tutorial"
+    if rel.startswith("docs/help/"):
+        return "help"
     return "other"
 
 
@@ -130,13 +135,51 @@ def main():
                     errors.append(f"{f}:{n}: no such heading -> {target}")
             if kind(f) == "concept" and dest.endswith(".md"):
                 dk = kind(dest)
-                if dk == "tutorial" or dest in ("README.md", "docs/INDEX.md"):
+                if dk in ("tutorial", "help") or dest in (
+                        "README.md", "docs/INDEX.md"):
                     errors.append(f"{f}:{n}: concept page links up to {dest}")
                 if (dk == "concept" and dest != f
                         and section.strip().lower() != "related"):
                     errors.append(
                         f"{f}:{n}: link to another concept outside the "
                         f"'Related' section -> {target}")
+
+            if kind(f) == "help" and dest in ("README.md",
+                                              "docs/INDEX.md"):
+                errors.append(f"{f}:{n}: help topic links up to {dest}")
+
+    # Help topics: the help block must parse, tools must be unique.
+    sys.path.insert(0, ROOT)
+    try:
+        import help_topics
+        help_topics.load_topics(os.path.join(ROOT, "docs", "help"))
+    except ImportError:
+        warns.append("help_topics.py not importable; help topics "
+                     "not checked")
+    except ValueError as e:
+        errors.append(f"docs/help: {e}")
+
+    # Every 2D toolbar button must have a help topic.
+    try:
+        with open(os.path.join(ROOT, "kodacad.py"), encoding="utf-8") as fh:
+            ksrc = fh.read()
+        a = ksrc.index("_TOOL_LAYOUT = [")
+        b = ksrc.index("for _item in _TOOL_LAYOUT:")
+        buttons = re.findall(
+            r'\(\s*"[^"]+\.gif"\s*,\s*"[^"]*"\s*,\s*(?:a2d|win)\.(\w+)\s*\)',
+            ksrc[a:b])
+        import help_topics
+        have = set()
+        for t in help_topics.load_topics(os.path.join(ROOT, "docs", "help")):
+            have.update(t.tools)
+        for name in buttons:
+            if name not in have:
+                errors.append(f"toolbar tool {name!r} has no help topic "
+                              "(docs/help/)")
+        if not buttons:
+            warns.append("no toolbar buttons found in kodacad.py")
+    except (ValueError, ImportError, OSError):
+        pass      # reported above, or kodacad.py not present
 
     # INDEX must list every concept page and every tutorial README.
     idx = os.path.join("docs", "INDEX.md")
@@ -166,6 +209,11 @@ def main():
                 at = window.lower().find(" ".join(ph.split()).lower())
                 if 0 <= at < len(line) or (at == 0 and not line):
                     errors.append(f"{f}:{n}: retired phrase '{ph}'")
+        if (kind(f) == "help" and not f.endswith("README.md")
+                and len(lines_of(f)) > MAX_HELP_LINES):
+            warns.append(f"{f}: {len(lines_of(f))} lines "
+                         f"(> {MAX_HELP_LINES}); a help topic should "
+                         "be a short recipe")
         if kind(f) == "concept" and len(lines_of(f)) > MAX_CONCEPT_LINES:
             warns.append(f"{f}: {len(lines_of(f))} lines (> {MAX_CONCEPT_LINES});"
                          " consider splitting it")

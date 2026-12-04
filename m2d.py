@@ -2556,43 +2556,6 @@ class M2D:
         self.win.statusBar().showMessage((prefix + " -- " if prefix
                                           else "") + txt)
 
-    def _xf_show_help(self):
-        """Type ? + Enter: the full explanation, in a window that can stay
-        open while you work."""
-        from PySide6.QtCore import Qt
-        from PySide6.QtWidgets import QMessageBox
-        box = QMessageBox(self.win)
-        box.setWindowTitle("Translate / Rotate")
-        box.setText(
-            "<h3>Translate and Rotate</h3>"
-            "<p>Move geometry elements (lines, circles, arcs), or make an "
-            "<b>array</b> of them. Construction lines and circles are not "
-            "touched.</p>"
-            "<ol>"
-            "<li><b>Select</b> the elements: click, or box select. They "
-            "turn orange. Click a selected element again to un-select "
-            "it.</li>"
-            "<li>For an array, <b>type the total number of items</b> "
-            "(the original counts as one) and press Enter. Typing nothing "
-            "and pressing Enter means 1: just move. You can type the "
-            "number before or after selecting.</li>"
-            "<li><b>Translate:</b> pick the FROM point, then the TO point "
-            "(a yellow preview follows the cursor). In an array, FROM to "
-            "TO is the spacing between items.<br>"
-            "<b>Rotate:</b> pick the center, then type the angle in "
-            "degrees (counter-clockwise is positive, looking down the "
-            "workplane). Enter shows a preview; Enter again applies. In "
-            "an array the angle is the step between items.</li>"
-            "</ol>"
-            "<p>Points can also be typed as <b>x,y</b>. Example: 6 slots, "
-            "60 degrees apart = total 6, angle 60.</p>"
-            "<p>This cannot be undone with Ctrl+Z. Middle-click ends the "
-            "tool.</p>")
-        box.setModal(False)
-        box.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
-        self._xf_help_box = box
-        box.show()
-
     def _xf_msg(self, text):
         self.win.statusBar().showMessage(text)
 
@@ -2748,11 +2711,8 @@ class M2D:
             return
         entry = None
         if self.win.lineEditStack:
-            text = self.win.lineEditStack.pop()
-            if text.strip() == "?":
-                self._xf_show_help()
-                return
-            entry = X.parse_entry(text, self.win.unitscale)
+            entry = X.parse_entry(self.win.lineEditStack.pop(),
+                                  self.win.unitscale)
         stage = st["stage"]
 
         if stage == "select":
