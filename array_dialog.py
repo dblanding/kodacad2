@@ -349,41 +349,8 @@ class ArrayDialog(QDialog):
             full = self.dm.get_full_path_name(self.uid)
         except Exception:
             full = str(self.uid)
-        self._info.set_html(
-            "<h3>Create Array</h3>"
-            "<p>Makes a row of items from the component you "
-            "right-clicked (the <b>Source</b>), all under the same "
-            "parent. The result is one undo step.</p>"
-            "<p><b>Number</b> is the TOTAL, including the original "
-            "(which stays where it is).</p>"
-            "<p><b>Share</b>: every item is another instance of the "
-            "same part or assembly, so a change to the source shows in "
-            "all of them. <b>Copy</b>: independent copies (simple parts "
-            "only).</p>"
-            "<p><b>Frame</b> gives the axes: <i>World</i> X/Y/Z; "
-            "<i>Workplane</i> the active workplane's U/V/W; "
-            "<i>Pick</i> a cylindrical face, a circular or straight "
-            "edge or a flat face (its axis is W).</p>"
-            "<p><b>Linear</b>: <b>Direction</b> picks one of the "
-            "frame's axes; <b>Offset</b> is the spacing between items "
-            "(negative runs the other way).</p>"
-            "<p><b>Angular</b>: <b>Axis</b> picks one of the frame's "
-            "axes; the items turn about it THROUGH THE FRAME'S ORIGIN "
-            "(World: the world origin; Pick: a point on the picked "
-            "axis, so picking a hub's cylinder spins the items about "
-            "the hub). <b>Angle</b> is the step between neighbours "
-            "(right-hand rule); <b>Full circle</b> makes it 360 / "
-            "Number, so Number 6 gives 60\u00b0.</p>"
-            "<p>The calculator can fill Offset and Angle -- click the "
-            "field first.</p>"
-            "<p><b>Preview</b>: the red / green / blue triad shows the "
-            "frame's axes (X / U red, Y / V green, Z / W blue, like the "
-            "Position gizmo); the chosen one is longer and heavier. Each "
-            "arrow points to its + end, and a positive Angle turns "
-            "counter-clockwise seen from the tip. The "
-            "translucent cyan ghosts are the items that the check mark "
-            "will create (the first %d at most).</p>"
-            "<p><b>Source</b>:<br>%s</p>" % (self.PREVIEW_MAX, full))
+        self._info.set_topic("create-array",
+                             f"**Source:** `{full}`")
         self._info.toggle(self.main_win)
 
     # -- the items, as world-space location deltas ---------------------

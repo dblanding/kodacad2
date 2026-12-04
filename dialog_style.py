@@ -29,7 +29,7 @@ Pure Qt layout and styling; no CAD logic lives here.
 
 import weakref
 
-from PySide6.QtCore import Qt, QPoint, QObject, QEvent
+from PySide6.QtCore import Qt, QPoint, QObject, QEvent, QUrl
 from PySide6.QtWidgets import (QWidget, QHBoxLayout, QVBoxLayout,
                                QToolButton, QTextBrowser, QLabel)
 
@@ -170,6 +170,25 @@ class InfoWindow(QWidget):
 
     def set_html(self, html):
         self.browser.setHtml(html)
+
+    def set_topic(self, topic_id, extra_md=""):
+        """Show the help topic docs/help/<topic_id>.md (the single copy
+        of that text, also shown by the Help window); extra_md is added
+        below it."""
+        import os
+        import help_topics
+        try:
+            topic = next(t for t in help_topics.load_topics()
+                         if t.id == topic_id)
+            md = topic.body
+        except (StopIteration, ValueError) as e:
+            md = (f"# Help\n\nThe help topic '{topic_id}' could not be "
+                  f"loaded: {e}\n")
+        if extra_md:
+            md += "\n" + extra_md + "\n"
+        self.browser.document().setBaseUrl(
+            QUrl.fromLocalFile(help_topics.HELP_DIR + os.sep))
+        self.browser.setMarkdown(md)
 
     def _place(self, main_win):
         """Prefer the space beside the main window; fall back to the

@@ -30,7 +30,7 @@ HELP_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)),
 
 # Groups are listed in this order; any other group follows alphabetically.
 GROUP_ORDER = ["General", "2D construction", "2D geometry", "2D editing",
-               "Arrays", "3D tools", "Views"]
+               "Model tree", "Arrays", "3D tools", "Views"]
 
 _BLOCK = re.compile(r"<!--\s*help\b(.*?)-->", re.S)
 _TITLE = re.compile(r"^#\s+(.+?)\s*#*\s*$", re.M)

@@ -211,7 +211,8 @@ WP              ← workplanes (2D construction geometry)
   origin)..., Set Transparent, Set Opaque, Set Color..., Take Color as
   Pen, Paint with Pen Color, Color Faces (display only)..., Delete.
   Set Color, Paint with Pen Color and Delete act on **every selected
-  part** when you right-click one of several selected rows.
+  part** when you right-click one of several selected rows. **Help ->
+  Help Topics...** has a short description of each command.
 
 ### Combining and shaping parts
 

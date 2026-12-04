@@ -313,6 +313,11 @@ undoable, so try these on a scratch workplane.
 - [ ] Shift+F1 does the same as the menu item.
 - [ ] Edit a topic file while KodaCAD runs, close and reopen the window
       (or press ? again): the new text shows.
+- [ ] Help topics "The model tree and its right-click menu" and "Create
+      Array" (group Model tree) are in the list and read correctly.
+- [ ] The Create Array dialog's ? button still shows/hides its details
+      window beside the main window; the text is the Create Array
+      topic, with the source's name at the bottom.
 - [ ] Damage a topic file (delete its help block): the window says
       which file and why, and KodaCAD does not crash.
 
