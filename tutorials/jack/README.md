@@ -122,6 +122,25 @@ Circle by 3 Points + Arc: Center + 2 Points for the right -- plus
 Delete Construction Element and Delete Geometry Element for
 correcting mistakes along the way.*
 
+* Alternatively, as of version 2.7.0, you have the option of simply
+  copying the completed eye to the desired position using the
+  2D Translate: Move/Array tool.
+  * Click on the *Translate: move or array of geometry* tool in the 2D
+    toolbar.
+      * Entering **?** in the line-edit widget will display a *Help* window
+        containing additional explanatory information.
+  * Box-select the geometry of the completed eye.
+  * Enter the value **2** in the line edit widget. (The value 2 specifies
+    that you want an array of 2: the original plus a copy.)
+  * Click on the construction line intersection point at the center of
+    the completed eye (the **FROM** point).
+  * Hover the cursor over the **TO** point where you want the
+    copy to land. A yellow preview will be displayed.
+  * To complete the operation, click on the **TO** point.
+  * A single MMB click in the viewport ends the operation.
+    
+*Exercises: Using the 2D Translate: Move/Array tool to copy and move selected geometry elements.*
+
 ## Step 3 -- Make the mouth
 
 * Expand the grid below the nose in preparation for the mouth.
