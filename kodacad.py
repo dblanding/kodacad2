@@ -2154,40 +2154,23 @@ class MoveFaceDialog(_FacePickMixin, QDialog):
         self._info.toggle(win)
 
     def _refresh_info(self):
-        import html as _html
-        h = ["<h3>Move Face</h3>",
-             "<p>Click the face(s) to move, enter a distance, then "
-             "Apply. Each picked face moves along its outward normal "
-             "and its neighbours are extended or trimmed to follow.</p>"
-             "<p><b>+</b> adds material (narrows a slot or hole); "
-             "<b>-</b> removes material (widens it).</p>"
-             "<p><b>Orange</b> = picked (Ctrl+click a picked face to "
-             "unpick it). <b>Yellow</b> = also moves (tangent to a "
-             "picked face). <b>Red</b> = suspect narrow face.</p>"
-             "<p>Not for faces bounded by fillets (blends): remove them "
-             "first (Defeaturing), move the face, then re-fillet.</p>"
-             "<p><b>To Face</b>: tick it, pick the face to move (a plain "
-             "click replaces the previous pick; box-select picks several), press "
-             "<b>Pick</b> and click the target face (any part, shown "
-             "cyan). The distance needed to reach it is filled in for "
-             "you. A target plane that is NOT parallel tilts the single "
-             "picked plane onto it instead (no distance). Coaxial "
-             "cylinders also work; nothing else yet. "
-             "It is a one-time move, not a lasting constraint.</p>"
-             "<p>The dialog stays open after Apply; each Apply is one "
-             "undo step.</p>",
-             "<p><b>Part</b> (the active part):<br>%s</p>" % (
-                 _html.escape(self.part_edit.toolTip() or "(none)"))]
+        """The help text is docs/help/move-face.md (one copy, shared
+        with the Help window); below it, what the dialog holds now,
+        including the full status / preview / advice texts that the
+        dialog itself shows elided."""
+        def esc(t):
+            for ch in "\\`*_[]<>#":
+                t = t.replace(ch, "\\" + ch)
+            return t
+        md = ["**Part** (the active part): `%s`" %
+              (self.part_edit.toolTip() or "(none)")]
         if self._full_status:
-            h.append("<p><b>Status:</b> %s</p>" %
-                     _html.escape(self._full_status))
+            md.append("**Status:** " + esc(self._full_status))
         if self._full_preview:
-            h.append("<p><b>Preview:</b> %s</p>" %
-                     _html.escape(self._full_preview))
+            md.append("**Preview:** " + esc(self._full_preview))
         if self._advice:
-            h.append("<p><b>Advice:</b> %s</p>" %
-                     _html.escape(self._advice))
-        self._info.set_html("".join(h))
+            md.append("**Advice:** " + esc(self._advice))
+        self._info.set_topic("move-face", "\n\n".join(md))
 
     def _update_status(self, extra=""):
         n = len(self.face_stack)

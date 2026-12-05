@@ -164,12 +164,30 @@ class InfoWindow(QWidget):
         lay.setContentsMargins(6, 6, 6, 6)
         self.browser = QTextBrowser()
         self.browser.setOpenExternalLinks(False)
+        self.browser.setOpenLinks(False)
+        self.browser.anchorClicked.connect(self._on_link)
         lay.addWidget(self.browser)
         self.resize(360, 320)
         self._placed = False
 
     def set_html(self, html):
         self.browser.setHtml(html)
+
+    def _on_link(self, url):
+        """A link in a topic: web links open in the browser; a link to
+        another Markdown page opens in the Help window."""
+        import os
+        import help_topics
+        if url.scheme() in ("http", "https", "mailto"):
+            from PySide6.QtGui import QDesktopServices
+            QDesktopServices.openUrl(url)
+            return
+        p = url.toLocalFile() if url.scheme() == "file" else url.path()
+        full = os.path.normpath(os.path.join(help_topics.HELP_DIR, p))
+        parent = self.parent()
+        if full.lower().endswith(".md") and os.path.exists(full) \
+                and hasattr(parent, "showHelpPage"):
+            parent.showHelpPage(full)
 
     def set_topic(self, topic_id, extra_md=""):
         """Show the help topic docs/help/<topic_id>.md (the single copy

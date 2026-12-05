@@ -331,6 +331,12 @@ undoable, so try these on a scratch workplane.
       listed at the bottom. In Boolean the tool list follows your picks
       while the window is open; Pull's block shows only the part and
       workplane (the Operation and Linear/Angular choices are not shown).
+- [ ] Move Face's ? window shows the Move Face topic, with the part
+      (and any status / preview / advice text) at the bottom. Its link
+      "Aligning one face to another" opens the Help window on that page
+      (Back returns nowhere; pick any topic to leave it). Check each
+      sentence of the topic against what the dialog does, especially the
+      To Face paragraph and the colors.
 - [ ] Damage a topic file (delete its help block): the window says
       which file and why, and KodaCAD does not crash.
 

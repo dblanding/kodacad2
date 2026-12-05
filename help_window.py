@@ -164,6 +164,21 @@ class HelpWindow(QWidget):
             self._history.clear()
             self._back.setEnabled(False)
 
+    def show_path(self, path):
+        """Open (or raise) the window on one Markdown file, e.g. a concept
+        page linked from a topic shown in a dialog's '?' window."""
+        self._reload()
+        self.show()
+        self.raise_()
+        self.activateWindow()
+        self._history.clear()
+        self._current = None
+        self._tree.blockSignals(True)
+        self._tree.setCurrentItem(None)
+        self._tree.blockSignals(False)
+        self._show_page(path)
+        self._back.setEnabled(False)
+
     def _on_link(self, url):
         if url.scheme() in ("http", "https", "mailto"):
             QDesktopServices.openUrl(url)
