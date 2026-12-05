@@ -318,6 +318,13 @@ undoable, so try these on a scratch workplane.
 - [ ] The Create Array dialog's ? button still shows/hides its details
       window beside the main window; the text is the Create Array
       topic, with the source's name at the bottom.
+- [ ] Workplane topics (group Workplanes: At Origin, On face, By 3
+      points, Point & Direction, Workplane Sets) and 3D tools (Fillet,
+      Chamfer) are in the list. Start Workplane -> On face, By 3
+      points, Point & Direction, Fillet and Chamfer in turn and type ?
+      + Enter: the window opens at that tool's topic and the tool goes
+      on. Check the steps in each topic against what the tool really
+      asks for.
 - [ ] Damage a topic file (delete its help block): the window says
       which file and why, and KodaCAD does not crash.
 
