@@ -13,10 +13,11 @@ along both faces.
 
 The chamfer is made in one undo step (Ctrl+Z undoes it), and the tool ends.
 If the distance is too large for the edges, OpenCascade cannot build the
-chamfer and the part is left unchanged.
+chamfer and the part is left unchanged. The terminal says
+`Unable to make Chamfer shape. BRep_API: command not done`; try a smaller distance.
 
 <!-- help
 group: 3D tools
-order: 2
+order: 3
 tool: chamfer
 -->

@@ -243,34 +243,20 @@ class BooleanDialog(QDialog):
         self._refresh_info()
 
     def _refresh_info(self, *_):
+        """The help text is docs/help/boolean.md (one copy, shared with
+        the Help window); below it, what the dialog holds right now."""
         blank = self._blank_uid()
-        op = self.op_combo.currentText()
-        keep = self.keep_check.isChecked()
-        h = ["<h3>Boolean - %s</h3>" % op]
-        if op == "Fuse":
-            h.append("<p>Joins every tool into the blank, giving one "
-                     "part.</p>")
-        else:
-            h.append("<p>Removes each tool's volume from the blank. A "
-                     "tool that does not overlap the blank changes "
-                     "nothing.</p>")
-        h.append("<p>Tools are <b>%s</b> by the operation.</p>" %
-                 ("kept" if keep else "consumed (removed from the "
-                  "assembly)"))
-        h.append("<p><b>Blank</b> (the active part):<br>%s</p>" %
-                 (dm.get_full_path_name(blank) if blank else "(none)"))
+        md = ["**Blank** (the active part): `%s`" %
+              (dm.get_full_path_name(blank) if blank else "(none)"),
+              ""]
         if self._tools:
-            h.append("<p><b>Tools</b> (%d):</p><ul>" % len(self._tools))
-            for u in self._tools:
-                h.append("<li>%s</li>" % dm.get_full_path_name(u))
-            h.append("</ul>")
+            md.append("**Tools** (%d):" % len(self._tools))
+            md.append("")
+            md += ["- `%s`" % dm.get_full_path_name(u)
+                   for u in self._tools]
         else:
-            h.append("<p><b>Tools:</b> none picked yet. Select parts in "
-                     "the tree (Ctrl/Shift-click) or box-select them in "
-                     "the viewport; selecting an assembly row picks all "
-                     "of its parts.</p>")
-        h.append("<p>One undo step (Ctrl+Z) restores everything.</p>")
-        self._info.set_html("".join(h))
+            md.append("**Tools:** none picked yet.")
+        self._info.set_topic("boolean", "\n".join(md))
 
     def _say(self, text):
         self.msg_label.setText(text)

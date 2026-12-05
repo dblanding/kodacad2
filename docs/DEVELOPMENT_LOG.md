@@ -7914,3 +7914,17 @@ Doug built the American S-20 crane and took twelve unordered notes. Agreed first
 - Discoverability goes through help instead: two topics in group "Model tree": `model-tree.md` (one entry per right-click command) and `create-array.md`. Both are in the Help window's list, so the hidden context-menu commands can be found by someone who does not know to right-click.
 - The Create Array dialog's `?` window used to build its HTML in array_dialog.py. It now shows `docs/help/create-array.md` through the new `InfoWindow.set_topic()` in dialog_style.py (with the source's name appended), so there is a single text. The other dialogs' `?` windows still hold their text in code; they can move over the same way, one at a time.
 - Patch script: help-pack-3.
+
+### Help topics: Workplane menu, Fillet, Chamfer
+- Seven new topics in `docs/help/`. Group "Workplanes": `wp-at-origin`, `wp-on-face` (tool `wpOnFace`), `wp-by-3-points` (`wpBy3Pts`), `wp-by-point-and-direction` (`wpByPtDir`), `wp-set` (`makeWpSet`; covers both ways of making a set: Workplane -> Set... for N evenly spaced parallel planes, and the tree's Make Workplane Set for grouping existing planes). Group "3D tools": `fillet`, `chamfer`.
+- `?` + Enter reaches On face, By 3 points, Point & Direction, Fillet and Chamfer because their callback names match. At Origin and Set... have no callback, so they are found through Help -> Help Topics... only.
+- Verified by Doug in the running app: a negative spacing in Workplane -> Set... builds the planes in the -W direction (now stated in the topic); a too-large fillet radius leaves the part unchanged and the terminal prints "Unable to make Fillet shape. BRep_API: command not done" (now quoted in the Fillet and Chamfer topics).
+- `help_topics.GROUP_ORDER` gained "3D tools" (after "2D editing") and "Workplanes" (after "General"). Checklist: Help window section gained the new topics.
+- `check_docs.py`: 0 errors. Patch script: help-pack-4.
+
+### The Pull, Boolean, Position and Color Faces `?` windows now read help topics
+- Step 2 of the help plan, first half. Each of these dialogs built its `?` text as HTML inside the .py file; the text now lives in `docs/help/` (`pull.md`, `boolean.md`, `position-part-asy.md`, `color-faces.md`) and the dialogs show it through `InfoWindow.set_topic()`, as Create Array already did. One copy of each text, shared with the Help window.
+- What the dialog knows at that moment (active part, workplane, picked tools, object name, parts with picked faces) is appended below the topic as a short block, and Boolean's tool list follows the picks while its window is open. Pull's block shows only the part and workplane; the Operation and Linear/Angular choices were never shown there, and the topic does not try to keep up with them.
+- One visible change: Pull's window used to show only the Linear or the Angular paragraph. The topic describes both.
+- New group "Position" in `GROUP_ORDER`; the 3D tools topics were renumbered to menu order (Pull 1, Fillet 2, Chamfer 3, Boolean 6; slots left for Shell 4, Loft 5, Defeaturing 7, Move Face 8). Boolean's topic uses the dialog's own control names (Subtract, Keep Tool, Merge Seams).
+- Not run in Qt here; compiled, `check_docs.py` 0 errors, 48 topics load. Patch script: help-pack-5.

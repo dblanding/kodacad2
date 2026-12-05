@@ -208,37 +208,13 @@ class PullDialog(QDialog):
         self._info.toggle(self.main_win)
 
     def _refresh_info(self, *_):
-        adding = self.op_combo.currentText() == "Add Material"
+        """The help text is docs/help/pull.md (one copy, shared with
+        the Help window); below it, what the dialog holds right now."""
         part = self.part_edit.toolTip() or "(none)"
-        h = ["<h3>Pull</h3>",
-             "<p>Sweeps the active workplane's profile(s) into a solid "
-             "and %s the active part. The workplane and profile are "
-             "always kept; delete them separately if you no longer "
-             "need them.</p>" % ("adds it to" if adding
-                                 else "removes it from"),
-             "<p><b>Part</b> (the active part):<br>%s</p>" % part,
-             "<p><b>Workplane</b>: %s</p>" % (
-                 self.wp_edit.text() or "(none)")]
-        if self.angular_radio.isChecked():
-            h.append("<p><b>Angular</b>: the profile is revolved about "
-                     "an axis in the workplane. Click <b>Pick</b>, then "
-                     "the axis's <b>tail</b> and its <b>head</b> (a "
-                     "workplane catch or a part vertex; they need not be "
-                     "on the part). A positive angle turns by the "
-                     "right-hand rule about tail &rarr; head; for the "
-                     "opposite rotation pick the points in the other "
-                     "order. There is no Direction choice, since the "
-                     "axis direction already fixes it.</p>")
-        else:
-            h.append("<p><b>Linear</b>: the profile is extruded along "
-                     "the workplane normal (W). <b>+W</b> / <b>-W</b> "
-                     "choose the side; <b>Both</b> splits the distance "
-                     "equally about the workplane. Direction follows the "
-                     "Operation (+W to add, -W to remove) until you "
-                     "choose one yourself.</p>")
-        h.append("<p>An open profile is reported with red markers at its "
-                 "unconnected ends. Done is one undo step (Ctrl+Z).</p>")
-        self._info.set_html("".join(h))
+        wp = self.wp_edit.text() or "(none)"
+        self._info.set_topic(
+            "pull", f"**Part** (the active part): `{part}`  \n"
+                    f"**Workplane:** `{wp}`")
 
     def _update_awaiting(self):
         """Yellow = still needs a value (Creo's cue)."""

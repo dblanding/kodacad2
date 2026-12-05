@@ -325,6 +325,12 @@ undoable, so try these on a scratch workplane.
       + Enter: the window opens at that tool's topic and the tool goes
       on. Check the steps in each topic against what the tool really
       asks for.
+- [ ] The ? windows of Pull, Boolean, Position (Part/Asy) and Color Faces
+      show the same text as their topics (Help -> Help Topics...), with
+      the current part / workplane / tools / object / picked parts
+      listed at the bottom. In Boolean the tool list follows your picks
+      while the window is open; Pull's block shows only the part and
+      workplane (the Operation and Linear/Angular choices are not shown).
 - [ ] Damage a topic file (delete its help block): the window says
       which file and why, and KodaCAD does not crash.
 

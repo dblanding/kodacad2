@@ -428,42 +428,15 @@ class PositionDialog(QDialog):
             "Repeat the last nudge: " + (", ".join(parts) or "-"))
 
     def _toggle_info(self):
-        self._info.set_html(self._info_html())
+        # The help text is docs/help/position-part-asy.md (one copy,
+        # shared with the Help window); the object's name goes below it.
+        try:
+            full = self.dm.get_full_path_name(self.uid)
+        except Exception:
+            full = str(self.uid)
+        self._info.set_topic("position-part-asy",
+                             f"**Object:** `{full}`")
         self._info.toggle(self.main_win)
-
-    def _info_html(self):
-        import html
-        full = html.escape(self.dm.get_full_path_name(self.uid))
-        return (
-            f"<p><b>Object</b><br>{full}</p>"
-            "<p><b>Dynamic</b><br>Drag the gizmo's arrows to move or its "
-            "rings to rotate. For exact values type them in the Nudge "
-            "fields and press Apply Nudge; Re-Apply repeats the last "
-            "nudge. Click in a field first, then use the calculator, to "
-            "send it a value.</p>"
-            "<p><b>Frame</b><br><i>World</i>: the gizmo at its default "
-            "place, X/Y/Z. <i>Active Workplane</i>: the gizmo sits on the "
-            "workplane's origin with its U/V/W, and stays there after "
-            "each move, so repeated rotations about the same workplane "
-            "axis need no re-aligning. Click it again to pick up a "
-            "different active workplane. <i>Pick</i>: click a cylindrical "
-            "face, a circular or straight edge, or a flat face and the "
-            "gizmo sits on its axis (a flat face uses its normal). It is "
-            "a snapshot: it does not follow the part if you pick on the "
-            "part being moved.</p>"
-            "<p><b>Mate Align</b><br><i>Mate</i>: bring two faces "
-            "together, facing each other. <i>Align</i>: make two faces "
-            "face the same way. <i>Align Axis</i>: line up two hole or "
-            "cylinder axes (or pin two holes after a face mate). Up to "
-            "three steps fix all six degrees of freedom; Reverse flips "
-            "the last Mate/Align.</p>"
-            "<p><b>2 Points</b><br>Moves the object by the vector from "
-            "point 1 to point 2 (no rotation). The points may be "
-            "workplane catches or part vertices.</p>"
-            "<p><b>Back</b> undoes the last step of this session. "
-            "<b>✔</b> finishes; <b>✖</b> closes (like the window's X) "
-            "and keeps the moves already made; Ctrl+Z afterwards undoes "
-            "the whole placement.</p>")
 
     def _update_ui_state(self):
         self._back_btn.setEnabled(len(self._history) > 0)

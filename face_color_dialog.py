@@ -91,22 +91,15 @@ class FaceColorDialog(QDialog):
         self._info.toggle(self.win)
 
     def _set_info(self, paths):
-        plist = "".join("<li>%s (%d face%s)</li>" % (
-            p, n, "" if n == 1 else "s") for p, n in paths)
-        self._info.set_html(
-            "<h3>Color Faces</h3>"
-            "<p>Click faces in the viewport to pick them -- on ANY "
-            "displayed part, not only the active one (nothing here "
-            "changes which part is active). Choose a <b>Color</b>, then "
-            "press the check mark to apply. The dialog stays open so you "
-            "can color more faces.</p>"
-            "<p><b>Display only:</b> these colors are not stored in the "
-            "document, not saved to STEP, and vanish when a part's "
-            "shape changes or it is redrawn from a modified shape.</p>"
-            "<p><b>Parts</b> with picked faces:</p>%s"
-            "<p>Clear Picks drops the current picks; Clear Colors removes "
-            "every face color from every part.</p>"
-            % (("<ul>%s</ul>" % plist) if plist else "<p>(none yet)</p>"))
+        """The help text is docs/help/color-faces.md (one copy, shared
+        with the Help window); below it, the parts with picked faces."""
+        if paths:
+            md = ("**Parts** with picked faces:\n\n" + "\n".join(
+                "- `%s` (%d face%s)" % (p, n, "" if n == 1 else "s")
+                for p, n in paths))
+        else:
+            md = "**Parts** with picked faces: none yet."
+        self._info.set_topic("color-faces", md)
 
     def _after_history(self):
         # Undo/Redo redraws parts and ends face picking: re-arm it
