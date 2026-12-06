@@ -18,6 +18,8 @@ back; the `.kcad` file is your safety net for workplanes.
 - Loading a session starts with an empty undo history.
 - **Utility -> Undo/Redo count** shows how many steps are available.
 
+More: [Undo and Redo: what is covered](../concepts/undo-redo.md)
+
 <!-- help
 group: Edit
 order: 1

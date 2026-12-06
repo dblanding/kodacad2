@@ -132,6 +132,26 @@ else works without it.
 
 ## How to use it
 
+### Getting help
+
+KodaCAD explains itself, from the menu bar:
+
+- **Help -> Help Topics...** opens the Help window: a short recipe for
+  every tool and menu item, grouped like the menus (what it does,
+  numbered steps, what it will not do).
+- **Help -> What's This?**, then click a toolbar button: the window opens
+  at that tool's topic.
+- While a tool is running, type `?` in the entry box (lower right) and
+  press Enter: the window opens at that tool's topic.
+- The **?** button in a dialog (Pull, Boolean, Shell and so on) shows the
+  same text. In the Help window and the **?** windows, Ctrl+ and Ctrl-
+  zoom the text, and a link to a longer explanation opens right there with
+  a Back button.
+
+The topics are short recipes. For how an idea works (sessions, aligning
+faces, Undo and Redo) and for the step-by-step tutorials, start from the
+[documentation index](docs/INDEX.md).
+
 ### Loading a STEP file
 
 Two menu items bring a STEP file in: **File → Load Session** *replaces*
@@ -172,20 +192,11 @@ load, and why `/` stays clean through repeated cycles -- are in
 #### Undo and Redo apply to the 3D model only
 
 Undo (Ctrl+Z) and Redo (Ctrl+Y) step through changes to the **3D
-model** -- pulls, fillets, shells, Booleans, lofts, arrays, face moves,
-positioning, renaming and so on. **Workplanes and their sketch geometry are not part of that
-history.** Drawing a line, deleting an element, or repositioning a
-workplane cannot be undone with Ctrl+Z, and undoing a 3D operation
-will not rewind your sketches. Workplanes are your construction
-scaffolding rather than the model itself, and they live outside the
-document that Undo/Redo manages.
-
-In practice this means: Undo is safe to use freely on the model without
-disturbing your sketches, but a workplane edit is final until you make
-the opposite edit yourself. Since a workplane's state is only stored
-when you save, **Save Session before experimenting** with sketch work
-you might want back -- the `.kcad` file is your safety net for
-workplanes.
+model**: pulls, fillets, shells, Booleans, lofts, arrays, face moves,
+positioning, renaming and so on. **Workplanes and their sketch geometry
+are not part of that history**, so **Save Session before experimenting**
+with sketch work you might want back. The details are in
+[Undo and Redo](docs/concepts/undo-redo.md).
 
 ### Assembly tree
 
@@ -442,7 +453,7 @@ kodacad2/
     PICKING_ARCHITECTURE.md  the two picking pipelines
     SKETCH_ENGINE_DESIGN.md  design of the 2D sketch engine
     TESTING_CHECKLIST.md     manual regression checklist
-    UNDO-REDO.md        what Undo/Redo covers and how
+    UNDO-REDO-DESIGN.md how Undo/Redo is built (the user-facing page is concepts/undo-redo.md)
   tutorials/
     occ-bottle/         build the OCC bottle from scratch
     as1-oc-214/         load and explore a pre-built assembly

@@ -47,7 +47,7 @@ One idea per page, aiming for under about 100 lines (the checker warns at
 150): what it is, how it works, gotchas, then `## Related`. Name the file
 for the idea (`sessions-and-files.md`), not for the dialog.
 
-Candidates when they next come up: Undo/Redo scope, workplanes and
+Candidates when they next come up: workplanes and
 workplane sets, the active part, Booleans and their guard rails, Position
 frames, units.
 

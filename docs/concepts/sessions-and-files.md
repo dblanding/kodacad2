@@ -72,10 +72,9 @@ not changed.
   keeps its position in space; it just no longer remembers which face
   it came from.
 
-Because workplane edits are not part of Undo/Redo (see the README's
-section on Undo and Redo), **save the session before experimenting** with
-sketch work you might want back: the `.kcad` file is your safety net for
-workplanes.
+Because workplane edits are not part of Undo/Redo, **save the session
+before experimenting** with sketch work you might want back: the `.kcad`
+file is your safety net for workplanes.
 
 ## Why `/` stays clean through repeated save, load and import
 
@@ -99,5 +98,7 @@ different things that share a name, not an accumulation bug.
 
 ## Related
 
+- [Undo and Redo](undo-redo.md) -- what the history covers, and
+  why workplanes are outside it.
 - [Writing and organizing the docs](../WRITING_DOCS.md) -- where this page
   sits and why.
