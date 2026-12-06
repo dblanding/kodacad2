@@ -1467,18 +1467,14 @@ class DefeaturingDialog(_FacePickMixin, QDialog):
         self._info.toggle(win)
 
     def _refresh_info(self):
+        """The help text is docs/help/defeaturing.md (one copy, shared
+        with the Help window); below it, the chosen method and part."""
         idx = self.mode_combo.currentIndex()
-        self._info.set_html(
-            "<h3>Defeaturing - %s</h3><p>%s</p>"
-            "<p>Click faces in the viewport (a box-select adds every "
-            "face inside it; <b>Ctrl+click</b> a picked face to "
-            "remove it). Picked faces show orange. Press the check "
-            "mark to apply; the dialog stays open so you can remove "
-            "one feature after another. Each Apply is one undo "
-            "step.</p><p><b>Part</b> (the active part):<br>%s</p>"
-            "<p>The cross ends the defeaturing session.</p>" % (
-                self.MODES[idx][0], self.MODES[idx][1],
-                self.part_edit.toolTip() or "(none)"))
+        self._info.set_topic(
+            "defeaturing",
+            "**Method now:** %s. %s\n\n**Part** (the active part): `%s`"
+            % (self.MODES[idx][0], self.MODES[idx][1],
+               self.part_edit.toolTip() or "(none)"))
 
     def _on_clear(self):
         self.face_stack = []
@@ -1785,27 +1781,10 @@ class ShellDialog(_FacePickMixin, QDialog):
         self.units_label.setText(win.units)
 
     def _toggle_info(self):
-        self._info.set_html(
-            "<h3>Shell</h3>"
-            "<p>Hollows the active part: click the face(s) to remove "
-            "(a box-select adds every face inside it; <b>Ctrl+click</b> "
-            "a picked face to remove it; Clear empties the list). Picked "
-            "faces show orange. Type the wall thickness (the calculator "
-            "can fill it), choose the wall side, and press the check "
-            "mark. The dialog stays open; each Apply is one undo "
-            "step.</p>"
-            "<p><b>Inward</b>: the outside of the part stays as it is "
-            "and the wall is cut into the inside (the part keeps its "
-            "size). <b>Outward</b>: the original surface becomes the "
-            "inside of the wall and the part grows by the thickness (a "
-            "100 mm cube with 5 mm walls becomes 110 mm outside, 100 mm "
-            "inside).</p>"
-            "<p>If the shell fails (a thick wall, an awkward corner) the "
-            "picks and values are kept: try a smaller thickness, the "
-            "other direction, or other faces. Details are in the "
-            "terminal.</p>"
-            "<p><b>Part</b> (the active part):<br>%s</p>"
-            "<p>The cross ends the shell session.</p>"
+        # The help text is docs/help/shell.md (one copy, shared with the
+        # Help window); the active part goes below it.
+        self._info.set_topic(
+            "shell", "**Part** (the active part): `%s`"
             % (self.part_edit.toolTip() or "(none)"))
         self._info.toggle(win)
 

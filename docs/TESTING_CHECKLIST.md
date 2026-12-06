@@ -344,6 +344,13 @@ undoable, so try these on a scratch workplane.
       window and its Back button returns to the Move Face topic (the
       Help window is not involved). Closing and reopening the ? window
       starts on the topic again.
+- [ ] The ? windows of Shell and Defeaturing show their topics, with
+      the part at the bottom (Defeaturing also names the chosen Method
+      and its one-line instruction, which follow the Method choice).
+      Loft has no dialog: find its topic through Help -> Help Topics...
+      (group 3D tools, in menu order: Pull, Fillet, Chamfer, Shell,
+      Loft, Boolean, Defeaturing, Move Face). Check the Loft steps
+      against a real hollow loft.
 - [ ] Damage a topic file (delete its help block): the window says
       which file and why, and KodaCAD does not crash.
 
