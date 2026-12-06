@@ -356,6 +356,10 @@ undoable, so try these on a scratch workplane.
       Part/Asy) and Views (Mouse and view). Read each against the real
       behavior; in Mouse and view check the wheel (zoom), the viewport
       menu items and whether an RMB click ALSO fits the view.
+- [ ] Help -> Help Topics... -> Utility -> Calculator: try `5 ENTER 3 *`
+      (15); Sin of 30 (0.5); Dist, Len, Rad and Ang once each; send X to a
+      dialog's field after clicking in it, and to a 2D tool's prompt.
+      Mouse and view: the view cube / Select Mode wording.
 - [ ] Damage a topic file (delete its help block): the window says
       which file and why, and KodaCAD does not crash.
 
