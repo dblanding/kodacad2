@@ -2253,13 +2253,13 @@ class MainWindow(QMainWindow):
             self.statusBar().showMessage(
                 f"The Help window could not be opened: {e}", 8000)
 
-    def showHelpPage(self, path):
+    def showHelpPage(self, path, back_to=None):
         """Open the Help window on one Markdown file (see HelpWindow)."""
         try:
             if getattr(self, "_help_win", None) is None:
                 from help_window import HelpWindow
                 self._help_win = HelpWindow(self)
-            self._help_win.show_path(path)
+            self._help_win.show_path(path, back_to)
         except Exception as e:
             self.statusBar().showMessage(
                 f"The Help window could not be opened: {e}", 8000)

@@ -337,6 +337,13 @@ undoable, so try these on a scratch workplane.
       (Back returns nowhere; pick any topic to leave it). Check each
       sentence of the topic against what the dialog does, especially the
       To Face paragraph and the colors.
+- [ ] Ctrl++ (or Ctrl+=), Ctrl+- and Ctrl+0 zoom the Help window's text
+      and a ? window's text (anywhere in that window), and Ctrl+0
+      restores the size. In Move Face's ? window click the link
+      "Aligning one face to another": the page opens in that same ?
+      window and its Back button returns to the Move Face topic (the
+      Help window is not involved). Closing and reopening the ? window
+      starts on the topic again.
 - [ ] Damage a topic file (delete its help block): the window says
       which file and why, and KodaCAD does not crash.
 

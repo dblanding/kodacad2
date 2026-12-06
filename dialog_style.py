@@ -27,11 +27,15 @@ Three shared pieces, so every dialog can be converted the same way:
 Pure Qt layout and styling; no CAD logic lives here.
 """
 
+import os
 import weakref
+
+import help_topics
 
 from PySide6.QtCore import Qt, QPoint, QObject, QEvent, QUrl
 from PySide6.QtWidgets import (QWidget, QHBoxLayout, QVBoxLayout,
-                               QToolButton, QTextBrowser, QLabel)
+                               QToolButton, QTextBrowser, QLabel,
+                               QPushButton)
 
 MINIMAL_QSS = """
 QDialog, QWidget#KcInfo { background: #f0f0f0; font-size: 9pt; }
@@ -151,6 +155,30 @@ def accept_calc_value(win, edit, claim=True):
     edit.installEventFilter(_CalcTargetWatcher(win, edit, claim))
 
 
+def add_zoom_shortcuts(owner, browser):
+    """Ctrl++ (or Ctrl+=), Ctrl+- and Ctrl+0 zoom a QTextBrowser, like a
+    web browser. The shortcuts work anywhere in the owner window."""
+    from PySide6.QtGui import QKeySequence, QShortcut
+    steps = [0]
+
+    def zoom(d):
+        if d == 0:
+            d = -steps[0]
+        elif not -6 <= steps[0] + d <= 14:
+            return
+        if d > 0:
+            browser.zoomIn(d)
+        elif d < 0:
+            browser.zoomOut(-d)
+        steps[0] += d
+
+    for keys, d in (("Ctrl++", 1), ("Ctrl+=", 1), ("Ctrl+-", -1),
+                    ("Ctrl+0", 0)):
+        sc = QShortcut(QKeySequence(keys), owner)
+        sc.setContext(Qt.ShortcutContext.WindowShortcut)
+        sc.activated.connect(lambda d=d: zoom(d))
+
+
 class InfoWindow(QWidget):
     """Floating details window. Owner calls set_html(); the '?' button
     calls toggle(main_win)."""
@@ -166,6 +194,19 @@ class InfoWindow(QWidget):
         self.browser.setOpenExternalLinks(False)
         self.browser.setOpenLinks(False)
         self.browser.anchorClicked.connect(self._on_link)
+        self._topic = None        # (markdown, base dir) of the topic
+        self._stack = []          # pages behind a followed link
+        self._base = None
+        self._cur = None
+        self.back_btn = QPushButton("Back")
+        self.back_btn.setAutoDefault(False)
+        self.back_btn.setVisible(False)
+        self.back_btn.clicked.connect(self._go_back)
+        bar = QHBoxLayout()
+        bar.addWidget(self.back_btn)
+        bar.addStretch(1)
+        lay.addLayout(bar)
+        add_zoom_shortcuts(self, self.browser)
         lay.addWidget(self.browser)
         self.resize(360, 320)
         self._placed = False
@@ -173,28 +214,63 @@ class InfoWindow(QWidget):
     def set_html(self, html):
         self.browser.setHtml(html)
 
+    def _show_page_md(self, md, base):
+        """Show Markdown text; base is the folder its relative links and
+        images are relative to."""
+        self._base = base
+        self._cur = (md, base)
+        self.browser.document().setBaseUrl(
+            QUrl.fromLocalFile(base + os.sep))
+        self.browser.setMarkdown(md)
+        self.browser.verticalScrollBar().setValue(0)
+
     def _on_link(self, url):
         """A link in a topic: web links open in the browser; a link to
-        another Markdown page opens in the Help window."""
-        import os
-        import help_topics
+        another Markdown page (a concept page, say) opens in this
+        window, and Back returns."""
         if url.scheme() in ("http", "https", "mailto"):
             from PySide6.QtGui import QDesktopServices
             QDesktopServices.openUrl(url)
             return
         p = url.toLocalFile() if url.scheme() == "file" else url.path()
-        full = os.path.normpath(os.path.join(help_topics.HELP_DIR, p))
-        parent = self.parent()
-        if full.lower().endswith(".md") and os.path.exists(full) \
-                and hasattr(parent, "showHelpPage"):
-            parent.showHelpPage(full)
+        full = os.path.normpath(os.path.join(
+            self._base or help_topics.HELP_DIR, p))
+        if not (full.lower().endswith(".md") and os.path.exists(full)):
+            return
+        try:
+            with open(full, encoding="utf-8") as fh:
+                md = fh.read()
+        except OSError as e:
+            md = f"# Cannot open the page\n\n{full}\n\n{e}\n"
+        if self._cur is None:
+            return
+        self._stack.append(self._cur)
+        self._show_page_md(md, os.path.dirname(full))
+        self.back_btn.setVisible(True)
+
+    def _go_back(self):
+        if not self._stack:
+            return
+        md, base = self._stack.pop()
+        if not self._stack and self._topic is not None:
+            md, base = self._topic     # the topic as it is now
+        self._show_page_md(md, base)
+        self.back_btn.setVisible(bool(self._stack))
+
+    def hideEvent(self, ev):
+        """Closing the window ends a side trip: it reopens on the topic."""
+        if self._stack:
+            self._stack.clear()
+            self.back_btn.setVisible(False)
+            if self._topic is not None:
+                self._show_page_md(*self._topic)
+        super().hideEvent(ev)
 
     def set_topic(self, topic_id, extra_md=""):
         """Show the help topic docs/help/<topic_id>.md (the single copy
         of that text, also shown by the Help window); extra_md is added
-        below it."""
-        import os
-        import help_topics
+        below it. If a linked page is being read, the topic is kept for
+        Back and the page stays put."""
         try:
             topic = next(t for t in help_topics.load_topics()
                          if t.id == topic_id)
@@ -204,9 +280,9 @@ class InfoWindow(QWidget):
                   f"loaded: {e}\n")
         if extra_md:
             md += "\n" + extra_md + "\n"
-        self.browser.document().setBaseUrl(
-            QUrl.fromLocalFile(help_topics.HELP_DIR + os.sep))
-        self.browser.setMarkdown(md)
+        self._topic = (md, help_topics.HELP_DIR)
+        if not self._stack:
+            self._show_page_md(md, help_topics.HELP_DIR)
 
     def _place(self, main_win):
         """Prefer the space beside the main window; fall back to the

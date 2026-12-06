@@ -50,6 +50,8 @@ class HelpWindow(QWidget):
         self._text = QTextBrowser()
         self._text.setOpenLinks(False)
         self._text.anchorClicked.connect(self._on_link)
+        import dialog_style
+        dialog_style.add_zoom_shortcuts(self, self._text)
 
         right = QWidget()
         rl = QVBoxLayout(right)
@@ -164,7 +166,7 @@ class HelpWindow(QWidget):
             self._history.clear()
             self._back.setEnabled(False)
 
-    def show_path(self, path):
+    def show_path(self, path, back_to=None):
         """Open (or raise) the window on one Markdown file, e.g. a concept
         page linked from a topic shown in a dialog's '?' window."""
         self._reload()
@@ -172,12 +174,11 @@ class HelpWindow(QWidget):
         self.raise_()
         self.activateWindow()
         self._history.clear()
-        self._current = None
+        self._current = back_to   # _show_page pushes it, so Back works
         self._tree.blockSignals(True)
         self._tree.setCurrentItem(None)
         self._tree.blockSignals(False)
         self._show_page(path)
-        self._back.setEnabled(False)
 
     def _on_link(self, url):
         if url.scheme() in ("http", "https", "mailto"):
