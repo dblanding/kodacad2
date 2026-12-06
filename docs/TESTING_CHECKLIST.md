@@ -351,6 +351,11 @@ undoable, so try these on a scratch workplane.
       (group 3D tools, in menu order: Pull, Fillet, Chamfer, Shell,
       Loft, Boolean, Defeaturing, Move Face). Check the Loft steps
       against a real hollow loft.
+- [ ] Help -> Help Topics... has groups File (Save and Load Session,
+      Import and Export STEP), Edit (Undo and Redo), Position (Workplane,
+      Part/Asy) and Views (Mouse and view). Read each against the real
+      behavior; in Mouse and view check the wheel (zoom), the viewport
+      menu items and whether an RMB click ALSO fits the view.
 - [ ] Damage a topic file (delete its help block): the window says
       which file and why, and KodaCAD does not crash.
 

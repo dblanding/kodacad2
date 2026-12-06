@@ -29,9 +29,9 @@ HELP_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                         "docs", "help")
 
 # Groups are listed in this order; any other group follows alphabetically.
-GROUP_ORDER = ["General", "Workplanes", "2D construction", "2D geometry",
-               "2D editing", "3D tools", "Position", "Model tree", "Arrays",
-               "Views"]
+GROUP_ORDER = ["General", "File", "Edit", "Workplanes",
+               "2D construction", "2D geometry", "2D editing", "3D tools",
+               "Position", "Model tree", "Arrays", "Views"]
 
 _BLOCK = re.compile(r"<!--\s*help\b(.*?)-->", re.S)
 _TITLE = re.compile(r"^#\s+(.+?)\s*#*\s*$", re.M)
