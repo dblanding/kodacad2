@@ -18,8 +18,9 @@ magenta) are guides to snap to and are never used to make a part.
 
 Four ways to make a workplane, all under the **Workplane** menu:
 - **At Origin, XY Plane**: U, V and W along X, Y and Z.
-- **On face**: on a face of a part, W along the face's normal; a second
-  face's normal sets U.
+- **On face**: on a face of a part, with its origin at the face's
+  geometric center and W along the face's normal; a second face's normal
+  sets U.
 - **By 3 points**: an origin, a point along +W and a point along +U.
 - **Point & Direction**: a point, then two faces whose normals give W and U.
 

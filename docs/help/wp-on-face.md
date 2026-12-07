@@ -4,7 +4,8 @@ Makes a workplane lying on a flat face of a part. The new workplane becomes
 the active one.
 
 1. **Select the face** the workplane lies on. Its normal becomes the
-   workplane's W direction.
+   workplane's W direction, and the workplane's origin is placed at the
+   face's geometric center.
 2. **Select a second face**. Its normal sets the workplane's **U**
    direction (the horizontal axis of the sketch). Pick a face that is
    perpendicular to the first, such as the adjacent side of a block.
