@@ -13,6 +13,11 @@ One short page per idea; each is the single place that idea is explained.
 - [Undo and Redo: what is covered](concepts/undo-redo.md)
   -- the 3D model only: what each step is, what is outside it
   (workplanes and sketches), and how long the history lasts.
+- [Workplanes and workplane sets](concepts/workplanes-and-sets.md)
+  -- what a workplane is, why a sketch travels with it, why workplanes sit
+  outside the model, and how a set groups them for Loft.
+- [The active part (and the active workplane)](concepts/the-active-part.md)
+  -- what Set Active does, which tools use it, and when it is cleared.
 - [Aligning one face to another (Move Face: To Face)](concepts/aligning-faces.md)
   -- how a face is moved to meet a target face (parallel, coaxial or
   tilted, on any part), and what it will not do.
@@ -33,10 +38,15 @@ descriptions; the folders are:
 - [Lofting a hollow part](../tutorials/lofting/README.md)
 - [Moving faces](../tutorials/move-face/README.md)
 
-## Reference and design notes
+## Reference (for using KodaCAD)
 
 - [Help topics: one short recipe per tool (the in-app Help window)](help/README.md)
 - [Animate Mechanism: writing a mechanism file](MECHANISMS.md)
+
+## Design notes and project records (for contributors)
+
+How KodaCAD is built, and the record of how it got here.
+
 - [Undo/Redo implementation notes](UNDO-REDO-DESIGN.md)
 - [Picking architecture](PICKING_ARCHITECTURE.md)
 - [Sketch engine design](SKETCH_ENGINE_DESIGN.md)
@@ -44,7 +54,7 @@ descriptions; the folders are:
 - [Development log](DEVELOPMENT_LOG.md)
 - [TODO and deferred ideas](../TODO.md)
 
-## For contributors
+## Keeping the docs organized
 
 - [Writing and organizing the docs](WRITING_DOCS.md) -- the rules that
   keep this set from sprawling.

@@ -27,6 +27,8 @@ one.
 Use the first way for a stack of parallel sections, the second when the
 workplanes are not in a regular pattern.
 
+More: [Workplanes and workplane sets](../concepts/workplanes-and-sets.md)
+
 <!-- help
 group: Workplanes
 order: 5

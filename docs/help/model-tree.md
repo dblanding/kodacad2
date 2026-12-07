@@ -24,8 +24,8 @@ to apply Set Color, Paint with Pen Color or Delete to all of them.
 **Working on an item**
 
 - **Item Info**, **Rename**, **Delete** (a workplane, part or assembly).
-- **Set Active**: makes the item the active part (or workplane), the one
-  that Pull, Move Face and the other operations work on.
+- **Set Active**: makes the item the active part (or workplane) that Pull,
+  Move Face and the others work on ([more](../concepts/the-active-part.md)).
 - **Save as STEP (at origin)...**: the item and everything beneath it, as
   its own STEP file with its frame at the origin. The model is unchanged.
 
