@@ -72,7 +72,7 @@ from OCP.TopTools import TopTools_ListOfShape
 from OCP.TopExp import TopExp_Explorer
 from OCP.TopAbs import TopAbs_EDGE, TopAbs_FACE
 
-from PySide6.QtCore import Qt, QTimer, QLocale
+from PySide6.QtCore import Qt, QTimer, QLocale, QEvent
 from PySide6.QtGui import QDoubleValidator, QFont, QIcon, QPixmap
 from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog,
                                                               QGridLayout, QHBoxLayout, QLabel,
@@ -1221,15 +1221,79 @@ class _FacePickMixin:
 
     def _init_face_pick(self):
         self.face_stack = []
+        # FIRST-CLICK-FIX: re-arm face picking when the mouse enters the
+        # viewport (see eventFilter below).
+        try:
+            win.canvas.installEventFilter(self)
+        except Exception as e:
+            print(f"[face pick] could not watch the viewport: {e}")
         self._colored_uid = None
         self._preview_timer = QTimer(self)
         self._preview_timer.setSingleShot(True)
         self._preview_timer.setInterval(60)
         self._preview_timer.timeout.connect(self._show_preview)
 
+    def eventFilter(self, obj, ev):
+        """FIRST-CLICK-FIX. A redisplay of a part (a recolor, Set Active,
+        show/hide, the end of an Apply) can leave the redisplayed objects
+        without Face selection active, so the next click selects nothing
+        useful; Clear Picks happened to cure it because it re-arms
+        picking. Re-arm whenever the mouse comes back into the viewport,
+        i.e. before the click -- but only while THIS dialog's picking is
+        the active tool."""
+        try:
+            if (ev.type() == QEvent.Type.Enter
+                    and win.registeredCallback == self._on_pick):
+                display.SetSelectionModeFace()
+        except Exception:
+            pass
+        return False
+
+    def _sync_stack(self):
+        """FACE-REMAP. Picked faces are sub-shapes of the part's DISPLAY
+        shape (win._display_prep_cache[uid][1]).  draw_shape can rebuild
+        that display shape (a fresh copy of the same part) between a
+        click and its use; the picked faces then no longer belong to the
+        shape being coloured or edited -- the click shows no orange and
+        a later tilt fails with NCollection_IndexedDataMap::FindFromKey.
+        The copies have identical topology, so re-map each picked face
+        by its index in the old shape onto the new one."""
+        ref = getattr(self, "_stack_ref", None)
+        if not self.face_stack or ref is None:
+            return
+        cached = win._display_prep_cache.get(win.activePartUID)
+        if cached is None:
+            return
+        cur = cached[1]
+        if cur.IsSame(ref):
+            return
+        try:
+            old = list(Topology.Topo(ref).faces())
+            new = list(Topology.Topo(cur).faces())
+            if len(old) != len(new):
+                print(f"[face pick] display shape changed "
+                      f"({len(old)} -> {len(new)} faces); picks dropped",
+                      flush=True)
+                self.face_stack = []
+                self._stack_ref = None
+                return
+            remapped = []
+            for f in self.face_stack:
+                i = next((k for k, o in enumerate(old) if o.IsSame(f)), -1)
+                if i >= 0:
+                    remapped.append(new[i])
+            print(f"[face pick] display shape was rebuilt; re-mapped "
+                  f"{len(remapped)} of {len(self.face_stack)} picked "
+                  f"face(s)", flush=True)
+            self.face_stack = remapped
+            self._stack_ref = cur
+        except Exception as e:
+            print(f"[face pick] re-map failed: {e}", flush=True)
+
     def _pick_update(self, shapeList):
         """Apply one selection callback to self.face_stack.
         Returns (changed, error_message_or_empty)."""
+        self._sync_stack()
         uid = win.activePartUID
         cached = win._display_prep_cache.get(uid)
         ref_shape = cached[1] if cached is not None else win.activePart
@@ -1242,8 +1306,15 @@ class _FacePickMixin:
             try:
                 face = TopoDS.Face_s(shape)
             except Exception:
+                print(f"[pick] not a face: {type(shape).__name__} / "
+                      f"{shape.ShapeType() if hasattr(shape, 'ShapeType') else '?'}"
+                      f" (selection mode may not be Face)", flush=True)
                 return changed, "Pick a face (not an edge or vertex)."
             if not any(face.IsSame(f) for f in ref_faces):
+                print(f"[pick] face is not in the active part (uid "
+                      f"{uid}; display cache "
+                      f"{'present' if cached is not None else 'MISSING'}"
+                      f")", flush=True)
                 return changed, "Selected face must be in Active Part."
             idx = next((i for i, f in enumerate(self.face_stack)
                         if f.IsSame(face)), -1)
@@ -1253,6 +1324,7 @@ class _FacePickMixin:
                     changed = True
             elif idx < 0:
                 self.face_stack.append(face)
+                self._stack_ref = ref_shape
                 changed = True
                 self._report_pick(face, win.unitscale)
         return changed, ""
@@ -1303,8 +1375,13 @@ class _FacePickMixin:
     def _show_preview(self):
         """Orange picks (+ yellow followers). Never fatal."""
         uid = win.activePartUID
+        self._sync_stack()
         cached = win._display_prep_cache.get(uid)
         if cached is None or not self.face_stack:
+            if self.face_stack:
+                print(f"[face pick] picked {len(self.face_stack)} face(s) "
+                      f"but there is no display cache for part {uid}, so "
+                      f"nothing can be coloured", flush=True)
             self._clear_preview()
             self._start_picking()
             return
@@ -1317,6 +1394,20 @@ class _FacePickMixin:
             groups.append((list(self.face_stack), self.PICK_RGB))
             win.set_face_color_groups(uid, groups)
             self._colored_uid = uid
+            now = win._display_prep_cache.get(uid)
+            if (now is not None and not now[1].IsSame(cached[1])
+                    and getattr(self, '_retry', 0) < 2):
+                self._retry = getattr(self, '_retry', 0) + 1
+                try:
+                    same = now[0].IsSame(dm.part_dict[uid]['shape'])
+                except Exception:
+                    same = '?'
+                print(f'[face pick] display shape rebuilt while '
+                      f'colouring (cache source matches stored shape: '
+                      f'{same}); recolouring', flush=True)
+                self._schedule_preview()
+            else:
+                self._retry = 0
             self._preview_note(len(followers))
         except Exception as e:
             print(f"[face pick] highlight failed: {e}")
@@ -1524,6 +1615,7 @@ class DefeaturingDialog(_FacePickMixin, QDialog):
         if not require_active_part("Defeaturing"):
             return
         uid = win.activePartUID
+        self._sync_stack()
         if not self.face_stack:
             self._update_status("Pick at least one face before "
                                 "Apply.")
@@ -1844,6 +1936,7 @@ class ShellDialog(_FacePickMixin, QDialog):
             return
         uid = win.activePartUID
         t = self._thickness()
+        self._sync_stack()
         if not self.face_stack or t <= 1.0e-9:
             self._update_status("Pick at least one face and enter a "
                                 "thickness first.")
@@ -2351,6 +2444,7 @@ class MoveFaceDialog(_FacePickMixin, QDialog):
             return
         if self._tilt is not None:
             self._drop_preview()
+        self._sync_stack()
         t = self._target
         # TOFACE-STALE: compare the part's stored shape, not the display
         # shape (which can be rebuilt while the part is unchanged)
@@ -2772,6 +2866,7 @@ class MoveFaceDialog(_FacePickMixin, QDialog):
         if not self.live_box.isChecked():
             return
         uid = win.activePartUID
+        self._sync_stack()
         if uid is None or not self.face_stack:
             self._drop_preview()
             return
@@ -2932,6 +3027,7 @@ class MoveFaceDialog(_FacePickMixin, QDialog):
         if not require_active_part("Move Face"):
             return
         uid = win.activePartUID
+        self._sync_stack()
         if not self.face_stack:
             self._update_status("Pick at least one face before Apply.")
             return
