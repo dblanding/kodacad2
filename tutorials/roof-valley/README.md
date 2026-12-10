@@ -104,22 +104,23 @@ other side of `valley_2`.
 ## Step 4 -- How the stubs were made: a linear array of copies
 
 > ![SCREENSHOT r3.png](imgs/r3.png) The Create Array dialog open on a stub with
-> Linear, Copy, the offset and the preview ghosts showing.
+> Linear, Copy, Number, Direction, offset specified and the preview ghosts showing.
 
+First, set units to **inches** (lower right corner).
 The ten stubs `rafter_39` to `rafter_48` came from one stub and a
 **Create Array**: right-click the stub in the tree and choose
-**Create Array...**, then (with units set to **inches**)
+**Create Array...**, then:
 
 * **Linear**, **Copy** (not Share: each stub will be edited separately),
 * **Number** 10 (the total, the original included),
-* **Direction** along the ridge and an **Offset** of 16 inch (spacing).
+* **Direction** along the ridge and an **Offset** = 16 (in).
 
 You do not need to repeat this here; the stubs are already in the file. The
 full rafters were made the same way with **Share**, which is why they all
 point at one part.
 
 `rafter_39` is not needed and is deleted: it sits exactly where the wing
-roof's ridge beam is, so nothing can rest there. Select it in the tree and
+roof's ridge beam is, so there is no rafter there. Select it in the tree and
 delete it.
 
 *Exercises: Create Array, Linear, Copy versus Share.*
@@ -149,7 +150,7 @@ valley's vertical side, and you can check it by hand:
 
 > cos(angle) = cos(roof slope) x cos(45 degrees)
 
-with roof slope = atan(8/12) = 33.69 degrees, which gives 53.96 degrees.
+with roof slope = atan(8/12) = 33.69 degrees, which gives about 54 degrees.
 The roof slope covers the pitch, the 45 degrees covers the valley's
 direction in plan. That is the compound angle.
 
