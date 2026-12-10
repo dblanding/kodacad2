@@ -37,6 +37,7 @@ descriptions; the folders are:
 - [Defeaturing a part](../tutorials/defeaturing/README.md)
 - [Lofting a hollow part](../tutorials/lofting/README.md)
 - [Moving faces](../tutorials/move-face/README.md)
+- [Framing a roof valley (shared instances, copies, To Face)](../tutorials/roof-valley/README.md)
 
 ## Reference (for using KodaCAD)
 

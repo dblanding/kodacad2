@@ -362,6 +362,11 @@ what it exercises in KodaCAD's own code.
   holes (box select and Ctrl+click to unpick), and what to do when
   OpenCascade cannot build an offset -- the red "suspect" faces, and
   Defeaturing to fix them.
+- **[Framing a Roof Valley](tutorials/roof-valley/README.md)** --
+  a partly framed roof (`rafters.stp`): which rafters should be shared
+  instances and which copies, a linear array of copied stubs, and
+  cutting each stub's compound angle against the valley with
+  Move Face -> To Face.
   
 
 **Looking for how something works?** The [documentation index](docs/INDEX.md)
