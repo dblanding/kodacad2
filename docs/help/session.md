@@ -20,8 +20,8 @@ brings one back.
    left alone.
 
 **Not saved:** the undo history, display-only face colors (Color Faces...),
-and a workplane's link to the face it was placed on (it keeps its
-position).
+a workplane's link to the face it was placed on (it keeps its
+position), and the Units setting.
 
 **Save before experimenting with sketches.** Ctrl+Z does not undo
 workplane or 2D changes, so the saved `.kcad` is your way back.

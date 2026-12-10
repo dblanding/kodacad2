@@ -21,6 +21,9 @@ One short page per idea; each is the single place that idea is explained.
 - [Aligning one face to another (Move Face: To Face)](concepts/aligning-faces.md)
   -- how a face is moved to meet a target face (parallel, coaxial or
   tilted, on any part), and what it will not do.
+- [Units: what you see and what is stored](concepts/units.md)
+  -- everything is held in millimeters; the Units button changes only
+  what you see and type.
 
 ## Learn by doing (tutorials)
 

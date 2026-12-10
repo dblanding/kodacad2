@@ -71,6 +71,8 @@ not changed.
 - **A workplane's link to the face it was placed on.** The workplane
   keeps its position in space; it just no longer remembers which face
   it came from.
+- **The Units setting.** It is a display choice, not part of the model:
+  loading a session never changes it; it stays as you last set it.
 
 Because workplane edits are not part of Undo/Redo, **save the session
 before experimenting** with sketch work you might want back: the `.kcad`
