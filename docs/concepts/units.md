@@ -51,8 +51,8 @@ first, then type.
 
 KodaCAD writes STEP files in millimeters, and the file says so. A STEP
 file from another program is converted to millimeters when it is
-imported, whatever units it was written in. **[CONFIRM: imported file
-units]** So the Units setting never has to match a file, and importing a
+imported, whatever units it was written in. 
+So the Units setting never has to match a file, and importing a
 file in inches does not make the model 25.4 times too big.
 
 ## Gotchas

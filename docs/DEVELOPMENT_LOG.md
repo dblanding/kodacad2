@@ -7940,3 +7940,34 @@ Doug built the American S-20 crane and took twelve unordered notes. Agreed first
 - Undo/Redo scope had been explained in four places (README, sessions-and-files, the `undo-redo` topic, UNDO-REDO.md). New `docs/concepts/undo-redo.md` is now the one copy; the README section, the sessions page and the topic shrink to a sentence plus a link. `docs/UNDO-REDO.md` became `docs/UNDO-REDO-DESIGN.md`, implementation notes only.
 - README: new "Getting help" section (Help Topics, What's This?, `?` + Enter, the `?` windows, zoom, links), pointing to docs/INDEX.md.
 - Not done, listed in WRITING_DOCS as concept candidates: workplanes and workplane sets, the active part, Booleans and guard rails, Position frames, units. INDEX could split "Reference" from "Design notes and project records".
+
+## 2026-12-07
+
+### Docs: concept pages, INDEX split, dead code
+- New concept pages in `docs/concepts/`: `workplanes-and-sets.md`, `the-active-part.md`, `aligning-faces.md` (Move Face: To Face). `docs/INDEX.md` now separates the concept pages (one idea each, the single place it is explained) from reference and design notes.
+- Wording fix (Doug): a workplane placed On face has its origin at the face's geometric center, with W along the face normal. Corrected in the concept page and in the `wp-on-face` topic.
+- Removed the unused `MainWindow.showHelpPage` and `HelpWindow.show_path` (left behind when the `?` windows began showing linked pages themselves). Removed a stray `tutorials/move-face/README.md.orig`.
+
+## 2026-12-09
+
+### Move Face: the first click on a face often did not turn orange
+- Symptom (Doug): in Move Face -> To Face, the first click on a stub's end face did not show orange; Clear Picks and a second click worked. With the pick left uncolored, the later tilt failed with `Standard_NoSuchObject: NCollection_IndexedDataMap::FindFromKey`.
+- First guess (picking not re-armed after a redisplay) was wrong: the log showed `[pick] +` printing, so the click was accepted. The picked face was a sub-shape of a display copy of the part (`win._display_prep_cache[uid][1]`) that was then rebuilt, so the face no longer belonged to the shape being colored or edited. The new diagnostic line reported that the cache source still matched the stored part (`True`), so the part itself had not changed. Why `draw_shape` rebuilds the copy is not known; the fix does not depend on it.
+- Fix: `_FacePickMixin._sync_stack()` remaps each picked face by its index in the old copy onto the current one (the copies have identical topology; if the face counts differ the picks are dropped). It runs before a pick is added, before coloring, before the target pick, and before Apply in Move Face, Shell and Defeaturing. `_show_preview` also recolors once if the copy was rebuilt while coloring. The terminal prints `[face pick] display shape was rebuilt; re-mapped N of N picked face(s)`.
+- Kept from the first attempt (pack 16): face picking is re-armed whenever the mouse enters the viewport while that dialog's picking is the active tool, and clicks that do not become a pick now say why in the terminal.
+- Doug tested by working down the stub rafters one after another; every first click now turns orange.
+
+### Tutorial: Framing a Roof Valley (`tutorials/roof-valley/`)
+- New tutorial built on a partly framed roof (`rafters.stp`: plates, ridge pairs, valleys, full rafters and valley rafters). It teaches shared instances versus copies (read from the XDE Label Hierarchy: the 33 full rafters point at one label; each valley rafter has its own), a linear array of copied stubs, and cutting each stub's compound angle with Move Face -> To Face.
+- The first stub targets the valley's side face; each next stub targets the end face just cut on the previous one. That face lies in the same plane, and being next to the stub being cut, the view never changes.
+- The angle check: the dialog's tilt (about 54 degrees) is the angle between the stub's square end and the valley's vertical side, `cos(angle) = cos(atan(8/12)) * cos(45 degrees)`.
+- Rules recorded in the text: a modification is made on the prototype, so every instance shows it (hence copies, not instances, for stubs cut one by one); the Move Face dialog names the active part as it was when the dialog opened and does not update it on Set Active, so it is closed and reopened after each Set Active. `rafter_39` is deleted because it sits where the wing roof's ridge beam is.
+- Screenshots are blockquote placeholders; the `[SCREENSHOT rN.png]` alt text is kept on purpose so a wrong image path is noticed. The units are chosen in the tutorial's own steps (the model is held in millimeters; the lumber is in inches).
+
+## 2026-12-10
+
+### Docs: Units concept page
+- New `docs/concepts/units.md`. Everything is held in millimeters; the status-bar **Units** button (mm, in, ft, m) changes only what is shown and typed. The setting is not part of the model: KodaCAD starts in millimeters, and loading a session never changes it (Doug: a session saved in inches, loaded in a millimeter session, stayed in millimeters; after switching to inches and reloading, it stayed in inches). Also listed under "What a session does not save" in the sessions page and the Session topic. The README Units section is now a short summary with a link; "units" removed from the WRITING_DOCS candidates.
+- STEP import converts to millimeters using the file's declared unit. Evidence (Doug): `as1_pe_203.stp` (Pro/E) and `as1-oc-214.stp` (Open CASCADE) hold the same numbers, but the Pro/E file declares `CONVERSION_BASED_UNIT('INCH', 25.4 mm)` while the other declares millimeters; the Pro/E model arrives 25.4 times larger. Both files are self-consistent: Pro/E's own plate volume (530,575) is 180 x 150 x 20 less six holes, labeled cubic inches, so the model was most likely built in an inch template with millimeter-sized dimensions. Treated as an outlier; not pursued.
+- Check for a future size surprise: a model whose size is off by 25.4 may simply declare a different unit; look at the file's `LENGTH_UNIT` first.
+
