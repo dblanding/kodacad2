@@ -19,6 +19,8 @@ Checks
   ERROR  a retired phrase (STALE below) still present in a document
          (found even when the text wraps across lines; it cannot catch a
          new sentence that is simply wrong -- that takes a human read)
+  ERROR  docs/ARCHITECTURE.md's code map out of step with the repo's
+         top-level files (a .py not mentioned, or an entry that is gone)
   WARN   a concept page longer than MAX_CONCEPT_LINES (split it)
 """
 import os
@@ -218,6 +220,7 @@ def main():
             warns.append(f"{f}: {len(lines_of(f))} lines (> {MAX_CONCEPT_LINES});"
                          " consider splitting it")
 
+    check_code_map(errors)
     for w in warns:
         print("WARNING", w)
     for e in errors:
@@ -225,6 +228,28 @@ def main():
     print(f"{len(files)} Markdown files checked: "
           f"{len(errors)} error(s), {len(warns)} warning(s).")
     return 1 if errors else 0
+
+
+def check_code_map(errors):
+    """docs/ARCHITECTURE.md must list every top-level .py file, and every
+    top-level entry its code map shows must exist."""
+    rel = os.path.join("docs", "ARCHITECTURE.md")
+    path = os.path.join(ROOT, rel)
+    if not os.path.exists(path):
+        return
+    text = open(path, encoding="utf-8").read()
+    for name in sorted(os.listdir(ROOT)):
+        if name.endswith(".py") and name not in text:
+            errors.append(f"{rel}: code map does not mention {name}")
+    fence = False
+    for n, line in enumerate(text.splitlines(), 1):
+        if line.startswith("```"):
+            fence = not fence
+            continue
+        m = re.match(r"^  ([A-Za-z0-9_.\-]+/?)(\s|$)", line)
+        if fence and m and not os.path.exists(os.path.join(ROOT, m.group(1))):
+            errors.append(f"{rel}:{n}: code map lists {m.group(1)}, "
+                          "which does not exist")
 
 
 if __name__ == "__main__":

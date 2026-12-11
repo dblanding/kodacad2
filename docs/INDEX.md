@@ -55,8 +55,8 @@ descriptions; the folders are:
 How KodaCAD is built, and the record of how it got here.
 
 - [Undo/Redo implementation notes](UNDO-REDO-DESIGN.md)
-- [Picking architecture](PICKING_ARCHITECTURE.md)
-- [Sketch engine design](SKETCH_ENGINE_DESIGN.md)
+- [Architecture](ARCHITECTURE.md) -- code map, the document model, and
+  the picking and sketch-engine designs
 - [Manual regression checklist](TESTING_CHECKLIST.md)
 - [Development log](DEVELOPMENT_LOG.md)
 - [TODO and deferred ideas](../TODO.md)
