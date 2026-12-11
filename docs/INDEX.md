@@ -1,7 +1,27 @@
-# KodaCAD documentation index
+# How to use KodaCAD
 
-Where to find things. If you only read one page first, read the
-[README](../README.md).
+Where to find things. New here? The [README](../README.md) says what
+KodaCAD is and how to install it; this page is the way into everything
+else.
+
+## Getting help
+
+KodaCAD explains itself, from the menu bar:
+
+- **Help -> Help Topics...** opens the Help window: a short recipe for
+  every tool and menu item, grouped like the menus (what it does,
+  numbered steps, what it will not do).
+- **Help -> What's This?**, then click a toolbar button: the window opens
+  at that tool's topic.
+- While a tool is running, type `?` in the line edit and press Enter:
+  the window opens at that tool's topic.
+- The **?** button in a dialog (Pull, Boolean, Shell and so on) shows the
+  same text. In the Help window and the **?** windows, Ctrl+ and Ctrl-
+  zoom the text, and a link to a longer explanation opens right there with
+  a Back button.
+
+The topics are short recipes. For how an idea works, see the pages below;
+for step-by-step practice, see the tutorials.
 
 ## How things work (concepts)
 
@@ -30,20 +50,44 @@ One short page per idea; each is the single place that idea is explained.
 
 ## Learn by doing (tutorials)
 
-Step-by-step, with the finished files. The README lists them with
-descriptions; the folders are:
+Step-by-step, with the finished files. Each one doubles as a regression
+test.
 
-- [Building Quaoar's Chassis](../tutorials/chassis/README.md)
-- [Exploring an assembly (as1-oc-214)](../tutorials/as1-oc-214/README.md)
-- [Building as1-oc-214 from its parts](../tutorials/build-as1-oc-214/README.md)
-- [Extracting the parts of as1-oc-214](../tutorials/extract-roots/README.md)
-- [Organizing an assembly (lathe)](../tutorials/lathe/README.md)
-- [Sketching a Jack-o'-Lantern](../tutorials/jack/README.md)
 - [Building the OCC Bottle](../tutorials/occ-bottle/README.md)
+  -- the classic OpenCascade bottle from scratch: sketching, Pull,
+  Fillet, Shell, and Undo/Redo, all on a single part.
+- [Exploring an assembly (as1-oc-214)](../tutorials/as1-oc-214/README.md)
+  -- load a pre-built assembly two ways, use the XDE hierarchy viewer,
+  and watch a fillet propagate across a shared instance.
+- [Building as1-oc-214 from its parts](../tutorials/build-as1-oc-214/README.md)
+  -- the reverse: start from five loose parts and rebuild the assembly,
+  using nearly every Position dialog method.
+- [Extracting the parts of as1-oc-214](../tutorials/extract-roots/README.md)
+  -- the script that splits as1-oc-214 into the loose parts the tutorial
+  above starts from. You do not need to run it.
+- [Building Quaoar's Chassis](../tutorials/chassis/README.md)
+  -- a wheel-and-axle-in-a-chassis assembly from nothing: sibling
+  assemblies, reparenting, shared instances, Position, and Undo/Redo
+  across a long history.
+- [Organizing an assembly (lathe)](../tutorials/lathe/README.md)
+  -- turn a flat file, with every part a child of the root and cryptic
+  names, into a hierarchy of functional subassemblies.
+- [Sketching a Jack-o'-Lantern](../tutorials/jack/README.md)
+  -- a full workout of the 2D sketch toolbar, then a multi-profile Pull
+  that carves the face into a pumpkin.
 - [Defeaturing a part](../tutorials/defeaturing/README.md)
+  -- remove holes and faces, and extend adjacent faces to heal the gap.
 - [Lofting a hollow part](../tutorials/lofting/README.md)
+  -- loft outer and inner profiles through a Workplane Set, then add a
+  hole and fillets and defeature them away; build a set from existing
+  workplanes and loft onto an existing part.
 - [Moving faces](../tutorials/move-face/README.md)
+  -- push and pull the faces of an imported L-bracket with a live
+  preview, and what to do when OpenCascade cannot build an offset.
 - [Framing a roof valley (shared instances, copies, To Face)](../tutorials/roof-valley/README.md)
+  -- which rafters should be shared and which copied, a linear array of
+  stubs, and cutting each stub's compound angle with Move Face -> To
+  Face.
 
 ## Reference (for using KodaCAD)
 

@@ -131,29 +131,20 @@ Optional: **`ffmpeg`** on your PATH, needed only by *Export video...* in
 Animate Mechanism (on Ubuntu: `sudo apt install ffmpeg`). Everything
 else works without it.
 
+### If KodaCAD crashes
+
+A crash closes the terminal along with the program, so KodaCAD also
+writes crash information to **`kodacad-crash.log`** next to
+`kodacad.py` (a start-up line each run; the last block before the next
+start-up line is the crash). If you report a crash, send that file.
+It is ignored by git and can be deleted at any time.
+
 ---
 
 ## How to use it
 
-### Getting help
-
-KodaCAD explains itself, from the menu bar:
-
-- **Help -> Help Topics...** opens the Help window: a short recipe for
-  every tool and menu item, grouped like the menus (what it does,
-  numbered steps, what it will not do).
-- **Help -> What's This?**, then click a toolbar button: the window opens
-  at that tool's topic.
-- While a tool is running, type `?` in the entry box (lower right) and
-  press Enter: the window opens at that tool's topic.
-- The **?** button in a dialog (Pull, Boolean, Shell and so on) shows the
-  same text. In the Help window and the **?** windows, Ctrl+ and Ctrl-
-  zoom the text, and a link to a longer explanation opens right there with
-  a Back button.
-
-The topics are short recipes. For how an idea works (sessions, aligning
-faces, Undo and Redo) and for the step-by-step tutorials, start from the
-[documentation index](docs/INDEX.md).
+Start from [How to use KodaCAD](docs/INDEX.md): how to get help, the
+tutorials, and one short page for each idea.
 
 ### Loading a STEP file
 
@@ -309,72 +300,7 @@ every part back. **Export video...** records the motion as an mp4 (it
 needs `ffmpeg`, see *Installation*). How to write a mechanism file:
 [docs/MECHANISMS.md](docs/MECHANISMS.md).
 
-### If KodaCAD crashes
-
-A crash closes the terminal along with the program, so KodaCAD also
-writes crash information to **`kodacad-crash.log`** next to
-`kodacad.py` (a start-up line each run; the last block before the next
-start-up line is the crash). If you report a crash, send that file.
-It is ignored by git and can be deleted at any time.
-
 ---
-
-## Tutorials
-
-Full, step-by-step walkthroughs live under [`tutorials/`](tutorials/) --
-each one doubles as a regression test, with every step annotated with
-what it exercises in KodaCAD's own code.
-
-- **[The OCC Bottle](tutorials/occ-bottle/README.md)** -- builds the
-  classic OpenCascade tutorial bottle entirely from scratch: sketching,
-  Pull (adding material), Fillet, Shell, and Undo/Redo, all on a single
-  part.
-- **[Assembly Structure with `as1-oc-214.stp`](tutorials/as1-oc-214/README.md)** --
-  loading a pre-built, multi-part assembly two different ways, the XDE
-  hierarchy viewer, and fillet propagation across a pre-existing
-  shared instance.
-- **[Build Assembly `as1` from a Kit of Parts](tutorials/build-as1-oc-214/README.md)** --
-  the reverse of the tutorial above: starting from `as1-oc-214`'s five
-  loose, un-positioned prototype parts and rebuilding the real
-  assembly from scratch, exercising nearly every Position dialog
-  method along the way.
-- **[Building Quaoar's Chassis](tutorials/chassis/README.md)** --
-  building a wheel-and-axle-in-a-chassis assembly from nothing:
-  sibling-assembly creation, reparenting, shared instances (both a
-  part and an assembly), the Position dialog's full surface, and
-  Undo/Redo across a long, mixed operation history.
-- **[Organizing an Assembly](tutorials/lathe/README.md)** --
-  organizing a flat file in which all parts are a direct child of
-  the root (often with cryptic names), into a hierarchical structure
-  of functional subassemblies, making it easier to navigate. 
-- **[Sketching a Jack-o'-Lantern](tutorials/jack/README.md)** --
-  a full workout of the 2D sketch toolbar building a jack-o'-lantern
-  face, then reusing the OCC Bottle's pull-then-heavily-fillet
-  technique to carve that same face into a pumpkin with a real,
-  multi-profile Pull operation.
-- **[Defeaturing a Part](tutorials/defeaturing/README.md)** --
-  demonstrating the ability to remove holes and faces and to extend
-  adjacent faces to heal the gap.
-- **[Lofting a Hollow Part Through a Workplane Set](tutorials/lofting/README.md)** -- building a simple hollow lofted part (outer and inner profiles on each
-  workplane) then working it over: a transverse hole, fillets, and
-  finally defeaturing to take the fillets back off; plus building a
-  Workplane Set from existing workplanes and lofting onto an existing part.
-- **[Moving Faces](tutorials/move-face/README.md)** --
-  pushing and pulling the faces of an imported L-bracket (`L-brkt.stp`)
-  with a live preview: thickening a wall, opening up a slot, widening
-  holes (box select and Ctrl+click to unpick), and what to do when
-  OpenCascade cannot build an offset -- the red "suspect" faces, and
-  Defeaturing to fix them.
-- **[Framing a Roof Valley](tutorials/roof-valley/README.md)** --
-  a partly framed roof (`rafters.stp`): which rafters should be shared
-  instances and which copies, a linear array of copied stubs, and
-  cutting each stub's compound angle against the valley with
-  Move Face -> To Face.
-  
-
-**Looking for how something works?** The [documentation index](docs/INDEX.md)
-lists the tutorials, the one-page explanations of key ideas, and the
-reference notes.
 
 ## Tested workflows
 
