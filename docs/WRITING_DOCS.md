@@ -48,7 +48,7 @@ One idea per page, aiming for under about 100 lines (the checker warns at
 for the idea (`sessions-and-files.md`), not for the dialog.
 
 Candidates when they next come up: Booleans and their guard rails,
-Position frames.
+Position frames, selecting groups of parts, colors.
 
 ## Adding or changing a page
 

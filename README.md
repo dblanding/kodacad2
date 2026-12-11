@@ -88,6 +88,9 @@ assemblies, each containing the same L-bracket part. Applying a fillet
 to one L-bracket updates both simultaneously, because they share the
 same XDE root label.
 
+See [Parts, instances and the document model](docs/concepts/parts-and-instances.md)
+for Share versus Copy and what an edit does to the other placements.
+
 ---
 
 ## Who is it for

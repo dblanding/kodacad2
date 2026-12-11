@@ -24,6 +24,9 @@ One short page per idea; each is the single place that idea is explained.
 - [Units: what you see and what is stored](concepts/units.md)
   -- everything is held in millimeters; the Units button changes only
   what you see and type.
+- [Parts, instances and the document model](concepts/parts-and-instances.md)
+  -- a part is defined once and placed many times: what Share and Copy
+  mean, and what an edit or a delete does to the other placements.
 
 ## Learn by doing (tutorials)
 

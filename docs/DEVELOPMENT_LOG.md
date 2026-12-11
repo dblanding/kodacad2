@@ -21,7 +21,7 @@ PythonOCC + PyQt5 + Conda to **OCP + PySide6 + uv**.
 ## What is KodaCAD?
 
 KodaCAD is a 3D CAD application built on OCCT (Open CASCADE Technology)
-via Python bindings. It uses the XDE (Extended Data Framework) document
+via Python bindings. It uses the XDE (Extended Data Exchange) document
 model to maintain full assembly structure, including shared part instances.
 This means modifying one instance of a shared part updates ALL instances
 -- the architecturally correct CAD behavior.
