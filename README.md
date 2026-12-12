@@ -111,8 +111,8 @@ cd kodacad2
 
 
 Dependencies (managed automatically by uv):
-- `ocp` -- OCCT Python bindings (replaces PythonOCC)
-- `pyside6` -- Qt6 Python bindings (replaces PyQt5)
+- `ocp` -- OCCT Python bindings
+- `pyside6` -- Qt6 Python bindings
 - `build123d` -- geometry helpers used by the viewport and the Position
   dialog
 

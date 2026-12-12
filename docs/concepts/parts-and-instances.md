@@ -27,8 +27,7 @@ In `as1-oc-214.stp`, `l-bracket-assembly_1` and `l-bracket-assembly_2` each
 contain an `l-bracket_1`. There is only **one** L-bracket in the document,
 placed twice. Fillet an edge of one and both show it, because there was
 only ever one shape to change. The same goes for a bolt used in several
-nut-bolt assemblies: edit it once, and every use follows. Renaming a part
-renames it everywhere it is used.
+nut-bolt assemblies: edit it once, and every use follows.
 
 ## Share or Copy
 
@@ -38,12 +37,12 @@ When you make more of something, you choose:
 |---|---|---|
 | What you get | another instance of the same part | a new, independent part |
 | Edit one | every instance changes | only that one changes |
-| Works for | parts and assemblies | simple parts only |
+| Works for | parts and assemblies | parts only |
 
 Choose **Share** when the items must stay identical: 29 full-length rafters
 that are all the same board. Choose **Copy** when each item will be cut
 differently afterwards: in the roof tutorial, each valley stub starts as a
-copy because each one is trimmed to a different length and angle.
+copy because each one will be trimmed to a different length and angle.
 
 ## Editing and deleting
 
@@ -54,8 +53,10 @@ copy because each one is trimmed to a different length and angle.
   they are, and the part itself is unchanged.
 - **Deleting an instance leaves the others alone.** The part itself is
   removed only when nothing uses it any more.
-- **After a save and reload, an instance you have repositioned comes back as
-  its own part**, no longer shared with its sibling. [CONFIRM: wording]
+- Upon creation of a new instance, it will receive the same name as its
+  shared prototype, but with its trailing '_N' incremented by 1 to
+  distinguish it from its shared siblings, however any instance can be
+  renamed, if desired. Names will survive save/load cycles.
 
 ## Related
 
