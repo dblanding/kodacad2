@@ -48,7 +48,7 @@ If you know CoCreate or Creo, the assembly workflow will feel familiar.
 5. **Viewport.** The 3D model. Drag to rotate, pan and zoom (see the mouse topic in Help).
 6. **View cube.** Click a face, edge or corner to look from that direction.
 7. **2D Tools.** Sketch tools for the active workplane.
-8. **Section view controls** (Clipping). Cut the model with a plane along X, Y or Z to see inside. For each axis, **Dir** is the direction, **Pos** is the position of the plane, and **Rev** reverses which side is cut away.
+8. **Section view controls** (Clipping). Cut the model with a plane along X, Y or Z to see inside. For each axis, **Dir** turns the section on, **Pos** lets you drag the plane to a new position, and **Rev** switches which side is cut away. See the Section view topic in Help.
 9. **Message label.** Where KodaCAD tells you what it is doing, or what went wrong.
 10. **Line edit.** Type values (radius, distance, `x,y` points) and press Enter. Type `?` and Enter for help on the running tool.
 11. **Current Operation.** Names the tool that is running.
