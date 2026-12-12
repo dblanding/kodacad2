@@ -1,10 +1,17 @@
 # KodaCAD 2
 
-A from-scratch 3D CAD application
+Designed for users who want to assemble, modify, and create 3D
+mechanical parts and assemblies using a scriptable, open-source
+toolchain -- with no commercial dependencies and no Conda environment.
+If you know CoCreate or Creo, the assembly workflow will feel familiar.
+
+## A 3D CAD application
+
 * Based on the original [KodaCAD](https://github.com/dblanding/kodacad)
 * Built on OCP (Python bindings for OpenCascade's
-    [OCCT](https://www.opencascade.com/)) -- see below for how this
-    differs from other Python CAD libraries
+    [OCCT](https://www.opencascade.com/)) -- see
+    [Parts, instances and the document model](docs/concepts/parts-and-instances.md)
+    for what that buys you
 * Patterned after HP's dynamic modeling lineage (ME-30 → SolidDesigner)
 * Part creation workflow: workplane → sketch → **Pull** (add or remove
   material, straight or around an axis) → modify
@@ -13,6 +20,8 @@ A from-scratch 3D CAD application
       file: the STEP model plus your workplanes)
     * Import components in STEP format
     * Position them within an assembly structure
+    * Repeat a part without copying it: a part is stored once and placed
+      many times, so a change to the part shows in every placement
     * Create simple mounting plates & brackets
     * Loft a solid -- or a hollow section -- through a set of
       workplanes, combine parts with **Boolean** (Fuse / Subtract), and
@@ -30,11 +39,21 @@ A from-scratch 3D CAD application
     * Save session as `.kcad`, export the 3D model as plain STEP, or save
       any one assembly or part as its own STEP file, placed at the origin
 
-Designed for users who want to assemble, modify, and create
-3D mechanical parts and assemblies using a scriptable, open-source
-toolchain -- with no commercial dependencies and no Conda environment.
+![KodaCAD UI](imgs/kodacad-ui-annotated.png)
 
-![KodaCAD UI](imgs/kodacad-ui.png)
+1. **Title bar.** Shows the KodaCAD version and the OCP version it is running on.
+2. **Menus.** File, Edit, Workplane, Create/Modify, Position, Utility, Help.
+3. **Tree** (Assy/Part Structure). The assembly tree: show or hide parts with the checkboxes, select them, right-click for commands.
+4. **Viewport.** The 3D model. Drag to rotate, pan and zoom (see the mouse topic in Help).
+5. **View cube.** Click a face, edge or corner to look from that direction.
+6. **2D Tools.** Sketch tools for the active workplane.
+7. **Section view controls** (Clipping). Cut the model with a plane along X, Y or Z to see inside. For each axis, **Dir** is the direction, **Pos** is the position of the plane, and **Rev** reverses which side is cut away.
+8. **Message label.** Where KodaCAD tells you what it is doing, or what went wrong.
+9. **Line edit.** Type values (radius, distance, `x,y` points) and press Enter. Type `?` and Enter for help on the running tool.
+10. **Current Operation.** Names the tool that is running.
+11. **End Operation.** Finishes or cancels the running tool.
+12. **Units.** Switches display and typing units (mm, in, ft, m). The model itself is always stored in mm.
+13. **Pen.** The current color for painting parts; "none" until you take one.
 
 ## Dynamic modeling: change the part, not the history
 
@@ -70,36 +89,6 @@ directly, the way the HP/CoCreate lineage did:
 Try it on a real bracket in the
 [Moving Faces tutorial](tutorials/move-face/README.md), and see
 [Defeaturing a Part](tutorials/defeaturing/README.md) for the other half.
-
-## What makes KodaCAD different
-
-Most Python CAD libraries (build123d, CadQuery) represent assemblies as
-**copies** of shapes organized in a Python object tree. This means
-modifying one instance of a repeated part only affects that copy.
-
-KodaCAD uses OCCT's **XDE document model** directly. In XDE, repeated
-parts are stored once as a *prototype shape* and placed multiple times
-as *instances* (references with location transforms). Modifying the
-prototype automatically updates all placements -- exactly the behavior
-you expect from professional CAD software like Creo or CoCreate.
-
-**Example:** the `as1-oc-214.stp` test assembly has two L-bracket
-assemblies, each containing the same L-bracket part. Applying a fillet
-to one L-bracket updates both simultaneously, because they share the
-same XDE root label.
-
-See [Parts, instances and the document model](docs/concepts/parts-and-instances.md)
-for Share versus Copy and what an edit does to the other placements.
-
----
-
-## Who is it for
-
-- Python programmers who want to work with real STEP assemblies
-- Users coming from CoCreate / Creo who want familiar assembly workflow
-- Developers who want to understand OCCT's XDE document architecture
-- Anyone who needs to load, modify, and save STEP files with full
-  assembly structure preserved
 
 ---
 
@@ -141,188 +130,10 @@ It is ignored by git and can be deleted at any time.
 
 ---
 
-## How to use it
+## How to use KodaCAD
 
-Start from [How to use KodaCAD](docs/INDEX.md): how to get help, the
-tutorials, and one short page for each idea.
-
-### Loading a STEP file
-
-Two menu items bring a STEP file in: **File → Load Session** *replaces*
-the whole 3D document with the file, and **File → Import STEP** *adds*
-the file as a new component alongside whatever is open. Both are
-described under [Saving and loading](#saving-and-loading).
-
-### Navigating the view
-
-| Gesture | What it does |
-|---|---|
-| **MMB drag** | orbit |
-| **Ctrl + MMB drag** | pan |
-| **Shift + MMB drag** | zoom |
-| **MMB drag near the edge** of the viewport (the outer ring) | spin the view about the line of sight, like turning a map |
-| **LMB click** / **LMB drag** | select / box-select |
-| **RMB click** | opens the viewport menu: **Fit** fits everything in the window; **View by Curr WP** looks straight down the active workplane (its U axis to the right), which also works in the middle of an operation, when the view cube is not available; **Level View (Z up)** rolls the view so the model's Z axis points up the screen again |
-
-A middle *click* (no drag) ends the current operation, wherever it lands.
-
-### Saving and loading
-
-KodaCAD's native session file is a **`.kcad`** file: a zip holding the 3D
-model (as a standard STEP file) and your workplanes.
-
-| Menu item | What it does |
-|---|---|
-| **File → Save Session** | Writes a `.kcad` file: the model *and* your workplanes. |
-| **File → Load Session** | Opens a `.kcad` (or plain STEP) file, *replacing* the whole 3D document. |
-| **File → Import STEP** | *Adds* a STEP file as a new component under the current `/`. |
-| **File → Export STEP** | Writes the 3D model alone, as plain STEP, for other CAD programs. |
-| **Save as STEP (at origin)...** (tree right-click) | Writes one assembly or part to its own STEP file, with its frame at the origin. |
-
-The details -- what is and is not saved, what happens to workplanes on
-load, and why `/` stays clean through repeated cycles -- are in
-[Sessions and files](docs/concepts/sessions-and-files.md).
-
-#### Undo and Redo apply to the 3D model only
-
-Undo (Ctrl+Z) and Redo (Ctrl+Y) step through changes to the **3D
-model**: pulls, fillets, shells, Booleans, lofts, arrays, face moves,
-positioning, renaming and so on. **Workplanes and their sketch geometry
-are not part of that history**, so **Save Session before experimenting**
-with sketch work you might want back. The details are in
-[Undo and Redo](docs/concepts/undo-redo.md).
-
-### Assembly tree
-
-The tree on the left shows the assembly hierarchy:
-```
-WP              ← workplanes (2D construction geometry)
-  wp1
-3D
-  /             ← root of 3D assembly
-    as1         ← loaded assembly
-      rod-assembly_1
-      l-bracket-assembly_1
-        ...
-    button      ← newly created part (ready to drag)
-```
-
-- **Checkbox** — show/hide part or assembly. Parent checkbox
-  propagates to all children.
-- **Left-click** — select item (Ctrl+click / Shift+click select several)
-- **Right-click** — context menu: Item Info, Set Active, Rename,
-  Create New Assembly, Create Empty Part, Create Shared Instance,
-  Copy Part, Create Array..., Make Workplane Set, Save as STEP (at
-  origin)..., Set Transparent, Set Opaque, Set Color..., Take Color as
-  Pen, Paint with Pen Color, Color Faces (display only)..., Delete.
-  Set Color, Paint with Pen Color and Delete act on **every selected
-  part** when you right-click one of several selected rows. **Help ->
-  Help Topics...** has a short description of each command.
-
-### Combining and shaping parts
-
-* **Create/Modify → Pull** -- pull a sketched profile out of its
-  workplane. *Add Material* builds, *Remove Material* cuts; the mode is
-  *Linear* (a distance along +W, −W or both) or *Angular* (around an
-  axis you pick).
-* **Create/Modify → Boolean...** -- Fuse or Subtract one part from
-  another (*Keep Tool* leaves the second part in place, *Merge Seams*
-  heals the scar lines a Boolean can leave).
-* **Create/Modify → Loft** -- loft through a **Workplane Set** (made with
-  *Workplane → Set...* or, from workplanes you already have, *Make
-  Workplane Set* in the tree). Draw an outer profile and any number of
-  inner profiles on each workplane and the loft comes out hollow.
-* **Create Array...** (right-click a part or assembly) -- linear or
-  angular arrays of instances.
-* **Fillet, Chamfer, Shell..., Defeaturing..., Move Face...** -- modify
-  the active part.
-
-**Booleans can't freeze KodaCAD.** Every Boolean that Pull, Boolean and
-Loft perform runs in a separate helper process. If one takes longer than
-half a second a *Working* box appears with a **Cancel** button; a
-Boolean that runs too long or uses too much memory is stopped, and
-nothing changes. (Operations that OpenCascade cannot finish -- for
-example two round bars of exactly equal diameter crossing at right
-angles -- are better avoided by changing one diameter slightly.)
-
-### Working on groups of parts
-
-The tree and the viewport select together, in both directions.
-
-1. With no operation active, **drag a box** in the viewport (top to
-   bottom is *window* mode: parts entirely inside the box; bottom to
-   top is *crossing*: parts the box touches). Every part picked is
-   highlighted in the tree, and the assemblies that hold them open up.
-   Selecting several rows in the tree (Ctrl/Shift+click) likewise
-   highlights all of them in the viewport.
-2. **Move them:** drag any one of the selected rows onto an assembly
-   (create one first with *Create New Assembly*). All of them move, and
-   keep their place in space. The target must be an assembly; dropping
-   onto a plain part is refused. A new sub-assembly is also the way to
-   hide or show a group with one checkbox.
-3. **Color them:** right-click one of the selected rows ->
-   *Set Color...*.
-4. **Delete them:** right-click one of the selected rows -> *Delete*.
-   One confirmation, one undo (Ctrl+Z brings the whole group back).
-   Only the *instances* are removed. A part's underlying prototype is
-   removed too only when nothing else still uses it, so deleting one
-   instance of a shared pair never damages the other. Workplanes and
-   the top-level root in a selection are left alone.
-
-### The pen: copy a color from one part to another
-
-Matching an existing color by eye in the color picker is slow. Instead,
-right-click a part -> **Take Color as Pen**. The status bar (lower
-right) shows a swatch of the color and its hex value. Then right-click
-any other part (or one of a group of selected parts) -> **Paint with
-Pen Color**. The color is written into the document like *Set Color*,
-so it is saved and survives a reload. The pen itself is not saved: it
-is empty at the start of each session.
-
-### Units
-
-The **Units** button at the right of the status bar shows the current
-units; click it to switch between millimeters, inches, feet and meters.
-Everything is held in millimeters internally; the setting changes only
-what you see and type. See [Units](docs/concepts/units.md) for what
-follows the setting and what does not.
-
-### Animate Mechanism
-
-**Utility -> Animate Mechanism...** moves the parts of an assembly with
-a slider so you can see how a mechanism works, stop it in any pose
-(then project faces onto a workplane to get a snapshot) and **Trace**
-the path of a point. The motion is defined by a short Python file you
-choose and can edit; `mechanisms/` has a 4-slot Geneva drive, a
-pin-jointed four-bar and a crane lift (`crane_lift.py`). It is display
-only: the model, tree and undo history are untouched, and *Done* puts
-every part back. **Export video...** records the motion as an mp4 (it
-needs `ffmpeg`, see *Installation*). How to write a mechanism file:
-[docs/MECHANISMS.md](docs/MECHANISMS.md).
-
----
-
-## Tested workflows
-
-### Load / Modify / Save
-1. Load `as1-oc-214.stp`
-2. Set `l-bracket_1` as active part
-3. Apply fillet -- both L-brackets update simultaneously
-4. Rename a bolt -- all shared instances update
-5. Save session
-6. Reload -- modifications preserved
-
-### Create and place a new part
-1. Load `as1-oc-214.stp`
-2. Place workplane on top face of right L-bracket
-3. Create a new part
-    * RMB click on '/' in tree; select "Create Empty Part"; name "button"
-    * Draw 5mm circle on workplane
-    * **Create/Modify -> Pull**; Distance: 3mm
-4. Button appears under `/` alongside `as1`
-5. Drag button to `l-bracket-assembly_2`
-6. Button appears in BOTH L-bracket assemblies (shared instance)
-7. Save and verify in CAD Assistant -- color and name preserved
+[How to use KodaCAD](docs/INDEX.md) is the way in: how to get help,
+the tutorials, one short page for each idea, and the reference notes.
 
 ---
 

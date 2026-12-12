@@ -17,6 +17,9 @@ and link to it from everywhere else.** (Single point of truth -- "SPOT".)
      docs/help/*.md                   one short recipe per tool, shown in
                                       the app's Help window; may link down
                                       to a concept or tutorial
+
+     docs/ARCHITECTURE.md             for developers: code map, design
+                                      notes (checked against the repo)
 ```
 
 - **Concept pages** (`docs/concepts/`) never link *up* to a tutorial, the
@@ -28,8 +31,9 @@ and link to it from everywhere else.** (Single point of truth -- "SPOT".)
   one sentence or the two pages are really one.
 - **Tutorials** keep a one-sentence reminder plus a link, not a second
   explanation: "Save the session (see `[how sessions work](../../docs/concepts/sessions-and-files.md)`)."
-- The **README** keeps orientation and the menu-level picture; detail
-  lives in the concept page.
+- The **README** is the elevator pitch: what KodaCAD is, a labelled
+  screenshot, how to install it, and a link to the INDEX. Anything a
+  user needs to learn lives in the INDEX's pages, not in the README.
 
 ## A help topic
 
