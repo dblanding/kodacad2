@@ -32,6 +32,8 @@ fix all six degrees of freedom; **Reverse** flips the last Mate/Align.
 **2 Points.** Moves the object by the vector from point 1 to point 2 (no
 rotation). The points may be workplane catches or part vertices.
 
+More: [Frames: choosing the axes](../concepts/frames.md)
+
 <!-- help
 group: Position
 order: 2

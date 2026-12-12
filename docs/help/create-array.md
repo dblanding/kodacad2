@@ -28,6 +28,8 @@ green, Z or W blue); the one you chose is longer. Translucent cyan ghosts
 show the items that will be created, the first 60 at most. The calculator
 can fill Offset and Angle: click the field first.
 
+More: [Frames: choosing the axes](../concepts/frames.md)
+
 <!-- help
 group: Model tree
 order: 2

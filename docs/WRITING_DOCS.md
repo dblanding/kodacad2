@@ -51,8 +51,6 @@ One idea per page, aiming for under about 100 lines (the checker warns at
 150): what it is, how it works, gotchas, then `## Related`. Name the file
 for the idea (`sessions-and-files.md`), not for the dialog.
 
-Candidate when it next comes up: Position frames.
-
 ## Adding or changing a page
 
 1. Write the page in `docs/concepts/`.

@@ -55,6 +55,8 @@ One short page per idea; each is the single place that idea is explained.
   parts at once.
 - [Color: what is saved and what is only display](concepts/colors.md)
   -- Set Color, the pen, Color Faces and transparency.
+- [Frames: choosing the axes for Position and arrays](concepts/frames.md)
+  -- World, Workplane or Pick, and why a frame is a snapshot.
 
 ## Learn by doing (tutorials)
 
