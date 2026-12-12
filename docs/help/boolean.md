@@ -18,6 +18,8 @@ Combines the **active part** (the *blank*) with one or more other parts
    pieces of one surface.
 7. Press the check mark. One undo step (Ctrl+Z) restores everything.
 
+More: [Booleans and their guard rails](../concepts/booleans-and-guard-rails.md)
+
 <!-- help
 group: 3D tools
 order: 6

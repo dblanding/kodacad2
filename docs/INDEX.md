@@ -47,6 +47,14 @@ One short page per idea; each is the single place that idea is explained.
 - [Parts, instances and the document model](concepts/parts-and-instances.md)
   -- a part is defined once and placed many times: what Share and Copy
   mean, and what an edit or a delete does to the other placements.
+- [Booleans and their guard rails](concepts/booleans-and-guard-rails.md)
+  -- the Working box, Cancel, the time and memory limits, the sanity check,
+  and what to change when a Boolean is stopped.
+- [Selecting and organizing groups of parts](concepts/selecting-groups.md)
+  -- window and crossing boxes, and moving, coloring or deleting many
+  parts at once.
+- [Color: what is saved and what is only display](concepts/colors.md)
+  -- Set Color, the pen, Color Faces and transparency.
 
 ## Learn by doing (tutorials)
 

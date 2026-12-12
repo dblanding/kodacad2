@@ -30,6 +30,8 @@ not responsive; ending the operation restores its normal operation. **View
 by Curr WP** also works in the middle of an operation (it needs an
 active workplane).
 
+More: [Selecting and organizing groups of parts](../concepts/selecting-groups.md)
+
 <!-- help
 group: Views
 order: 1
