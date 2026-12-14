@@ -60,31 +60,30 @@ One short page per idea; each is the single place that idea is explained.
 
 ## Learn by doing (tutorials)
 
-Step-by-step, with the finished files. Each one doubles as a regression
-test.
+Step-by-step, with the finished files. Each one builds on the skills taught
+in the previous one. (They also double as regression tests.)
 
 - [Building the OCC Bottle](../tutorials/occ-bottle/README.md)
   -- the classic OpenCascade bottle from scratch: sketching, Pull,
   Fillet, Shell, and Undo/Redo, all on a single part.
+- [Sketching a Jack-o'-Lantern](../tutorials/jack/README.md)
+  -- a full workout of the 2D sketch toolbar, then a multi-profile Pull
+  that carves the face into a pumpkin.
 - [Exploring an assembly (as1-oc-214)](../tutorials/as1-oc-214/README.md)
   -- load a pre-built assembly two ways, use the XDE hierarchy viewer,
   and watch a fillet propagate across a shared instance.
+- [Building Quaoar's Chassis](../tutorials/chassis/README.md)
+  -- replicate (in KodaCAD) this C++ tutorial covering sibling assemblies,
+  reparenting, shared instances, Position, and Undo/Redo
 - [Building as1-oc-214 from its parts](../tutorials/build-as1-oc-214/README.md)
-  -- the reverse: start from five loose parts and rebuild the assembly,
+  -- the Exploring tutorial in reverse: start from five loose parts and rebuild the assembly,
   using nearly every Position dialog method.
 - [Extracting the parts of as1-oc-214](../tutorials/extract-roots/README.md)
   -- the script that splits as1-oc-214 into the loose parts the tutorial
   above starts from. You do not need to run it.
-- [Building Quaoar's Chassis](../tutorials/chassis/README.md)
-  -- a wheel-and-axle-in-a-chassis assembly from nothing: sibling
-  assemblies, reparenting, shared instances, Position, and Undo/Redo
-  across a long history.
 - [Organizing an assembly (lathe)](../tutorials/lathe/README.md)
   -- turn a flat file, with every part a child of the root and cryptic
   names, into a hierarchy of functional subassemblies.
-- [Sketching a Jack-o'-Lantern](../tutorials/jack/README.md)
-  -- a full workout of the 2D sketch toolbar, then a multi-profile Pull
-  that carves the face into a pumpkin.
 - [Defeaturing a part](../tutorials/defeaturing/README.md)
   -- remove holes and faces, and extend adjacent faces to heal the gap.
 - [Lofting a hollow part](../tutorials/lofting/README.md)
