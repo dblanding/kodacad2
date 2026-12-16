@@ -9,13 +9,13 @@ to apply Set Color, Paint with Pen Color or Delete to all of them.
 
 - **Create New Assembly**: a new, empty assembly under the clicked assembly
   (or under `/`).
-- **Create Empty Part**: right-click `/`. The new part appears under `/` and
-  becomes active; drag it into an assembly if it belongs in one.
+- **Move Selected Here**: select rows first, then right-click the
+  assembly they belong in ([more](../concepts/selecting-groups.md)).
+- **Create Empty Part**: right-click `/`. The new part becomes active.
 - **Create Shared Instance**: another instance of the same part or
-  assembly, on top of the original. Move it with the Position dialog. A
-  change to the source shows in every instance.
-- **Copy Part**: an independent copy of a simple part, on top of the
-  original, to move with the Position dialog.
+  assembly, on top of the original (move it with Position). A change to
+  the source shows in every instance.
+- **Copy Part**: an independent copy of a simple part, on top of the original.
 - **Create Array...**: a row or circle of items; see
   [Create Array](create-array.md).
 - **Make Workplane Set**: select two or more workplanes (Ctrl or Shift

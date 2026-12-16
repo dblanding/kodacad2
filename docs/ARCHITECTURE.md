@@ -37,9 +37,9 @@ changes.
 
 - **Arithmetic lives in plain Python.** Modules marked "plain Python" below
   (`face_gap.py`, `position_math.py`, `array_math.py`, `trace_math.py`,
-  `xform2d.py`, `help_topics.py`) import neither Qt nor OCP, so they can
-  be checked without the application (for example `python3
-  test_face_gap.py`).
+  `xform2d.py`, `help_topics.py`, `move_plan.py`) import neither Qt nor
+  OCP, so they can be checked without the application (for example
+  `python3 test_face_gap.py`).
 - **One place for each text.** The Help topics in `docs/help/` are shown by
   the Help window and by typing `?` in the line edit; the file is the only
   copy of the text.
@@ -89,6 +89,7 @@ kodacad2/
   help_topics.py      finds and reads the Help topics in docs/help/ (plain Python)
   help_window.py      the Help window (Qt)
   xform2d.py          move / rotate / array 2D profile geometry (plain Python)
+  move_plan.py        decides what "Move Selected Here" moves (plain Python)
   stepanalyzer.py     prints a STEP file's assembly structure as an outline
   main.py             a placeholder stub; the real entry point is kodacad.py
   OCCUtils/           OCC geometry utilities (ported from PythonOCC)
@@ -98,6 +99,7 @@ kodacad2/
   test_all.py         smoke test of the ported modules (no GUI)
   test_docmodel.py    smoke test of docmodel.py
   test_face_gap.py    offline test of face_gap's arithmetic
+  test_move_plan.py   offline test of move_plan.py
   test_help_topics.py offline checks for help_topics.py
   minimal_repro.py    headless repro of an old save/reload bug
   boolean-sanity-check.py  patch script that added the volume check to

@@ -50,6 +50,7 @@ from OCP.TopoDS import TopoDS, TopoDS_Edge, TopoDS_Vertex
 # import myDisplay.qtDisplay as qtDisplay  # For pythonocc-7.4
 from koda_viewport import KodaViewport  # For pythonocc-7.5
 import rpnCalculator
+import move_plan
 from docmodel import DocModel, undo_transaction
 from version import APP_VERSION
 
@@ -83,10 +84,28 @@ class TreeView(QTreeWidget):
         self.customContextMenuRequested.connect(self.contextMenu)
         self.popMenu = QMenu(self)
 
+    def mousePressEvent(self, event):
+        # Right-clicking an unselected row makes Qt replace the whole
+        # selection with that row BEFORE contextMenu() is called. Save
+        # what was selected, for "Move Selected Here".
+        if event.button() == Qt.MouseButton.RightButton:
+            self._press_uids = [it.text(1) for it in self.selectedItems()]
+        QTreeWidget.mousePressEvent(self, event)
+
     def contextMenu(self, point):
         # Right-clicking should target whatever item is under the
         # cursor, regardless of whether it was left-clicked first.
         item = self.itemAt(point)
+        # "Move Selected Here" needs the rows that were selected BEFORE
+        # this right-click: clicking an unselected row (the target
+        # assembly) collapses the selection to that row, below.
+        # (Qt does that on the right-button PRESS, before this handler runs,
+        # so mousePressEvent saved the selection in _press_uids. A keyboard
+        # menu request has no press: use the current selection then.)
+        pressed = getattr(self, "_press_uids", None)
+        self._pre_menu_uids = (pressed if pressed is not None else
+                               [it.text(1) for it in self.selectedItems()])
+        self._press_uids = None
         # Session 173 (Doug): right-clicking a row that is ALREADY part
         # of a multi-selection must keep that selection, so an action
         # (Set Color ...) can apply to the whole group. setCurrentItem()
@@ -106,6 +125,22 @@ class TreeView(QTreeWidget):
         win = self.window()
         if hasattr(win, "itemClicked"):
             win.itemClicked = item
+        # Enable "Move Selected Here" only when it has something to do
+        # (move_plan decides; it also names the count in the label).
+        act = getattr(self, "move_here_action", None)
+        if act is not None:
+            try:
+                plan = move_plan.plan_move(
+                    dm.label_dict,
+                    item.text(1) if item is not None else None,
+                    self._pre_menu_uids)
+                n = len(plan.movers)
+            except Exception as e:
+                print(f"[move-here] plan failed: {e}")
+                n = 0
+            act.setEnabled(n > 0)
+            act.setText(f"Move {n} Selected Here" if n
+                        else "Move Selected Here")
         self.popMenu.exec_(self.mapToGlobal(point))
 
     def dropEvent(self, event):
@@ -1018,6 +1053,10 @@ class MainWindow(QMainWindow):
         menu.addAction("Set Active", self.setClickedActive)
         menu.addAction("Rename", self.editName)
         menu.addAction("Create New Assembly", self.createNewAssembly)
+        _move_here = QAction("Move Selected Here", self)
+        _move_here.triggered.connect(self.moveSelectedHere)
+        menu.addAction(_move_here)
+        self.treeView.move_here_action = _move_here
         menu.addAction("Create Empty Part", self.createEmptyPart)
         menu.addAction("Create Shared Instance", self.createSharedInstance)
         menu.addAction("Copy Part", self.copyPart)
@@ -1346,6 +1385,63 @@ class MainWindow(QMainWindow):
         for uid in (self.activePartUID, self.activeAsyUID, self.activeWpUID):
             if uid:
                 self.showItemActive(uid)
+
+    def moveSelectedHere(self):
+        """RMB on an assembly: move the rows that were selected just
+        before the right-click into it. Unlike a drag, the target can
+        be anywhere in the tree. One undo step; position is preserved
+        (DocModel.reparent_components). What moves is decided by
+        move_plan.plan_move (tested offline)."""
+        item = self._get_clicked_or_current_item()
+        if not item:
+            return
+        stash = list(getattr(self.treeView, "_pre_menu_uids", []))
+        plan = move_plan.plan_move(dm.label_dict, item.text(1), stash)
+        if plan.error:
+            self.statusBar().showMessage(plan.error, 8000)
+            self.itemClicked = None
+            return
+        target_name = dm.label_dict[plan.target_uid].get("name", "?")
+        old_uids = set(dm.part_dict.keys())
+        QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
+        try:
+            with undo_transaction(dm):
+                moved, failed = dm.reparent_components(
+                    plan.movers, plan.target_uid)
+            self.build_tree()
+            self._incremental_reconcile(old_uids)
+        except Exception as e:
+            import traceback
+            print(f"[move-here] failed: {e}")
+            traceback.print_exc()
+            try:
+                self.build_tree()
+            except Exception as e2:
+                print(f"[move-here] tree resync failed: {e2}")
+            self.statusBar().showMessage(f"Move failed -- {e}", 8000)
+            self.itemClicked = None
+            return
+        finally:
+            QApplication.restoreOverrideCursor()
+        if moved:
+            msg = f"Moved {len(moved)} item(s) into '{target_name}'."
+            n_whole = len({a for _, a in plan.promoted})
+            if n_whole:
+                msg += (f" ({n_whole} whole assembl"
+                        f"{'y' if n_whole == 1 else 'ies'}, because all of "
+                        "their parts were selected.)")
+            if plan.shared:
+                note = "; ".join(plan.shared)
+                msg += (" Shared assemblies lose them in every instance: "
+                        f"{note}. Ctrl+Z undoes.")
+                print("[move-here] moved out of shared assemblies: " + note)
+        else:
+            msg = "Nothing was moved -- see the terminal."
+        if failed:
+            msg += f" {len(failed)} could not be moved (see the terminal)."
+        self.statusBar().showMessage(msg, 8000)
+        self.treeView.clearSelection()
+        self.itemClicked = None
 
     def deleteItem(self):
         """Delete the (workplane, part, or assembly) item clicked."""

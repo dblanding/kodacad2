@@ -759,7 +759,7 @@ class DocModel:
                 print(f"Oops! Component is not a reference: {c_uid}")
 
 
-    def reparent_component(self, uid, new_parent_uid):
+    def reparent_component(self, uid, new_parent_uid, defer_update=False):
         """Move a component to a new parent assembly in the XDE document.
 
         Preserves world position by applying the inverse of the new parent's
@@ -767,6 +767,11 @@ class DocModel:
 
         Adds the part to the TARGET assembly's root (referred) label so that
         ALL shared instances of that assembly receive the new component.
+
+        defer_update=True skips the closing UpdateAssemblies() and
+        parse_doc() (the caller does them once for a whole batch; see
+        reparent_components). Until then label_dict/part_dict describe
+        the document as it was BEFORE this move.
         """
         from OCP.XCAFDoc import XCAFDoc_DocumentTool
         from OCP.TopLoc import TopLoc_Location
@@ -875,6 +880,8 @@ class DocModel:
             # It's a free root shape -- use RemoveShape
             shape_tool.RemoveShape(comp_label, True)
 
+        if defer_update:
+            return True
         shape_tool.UpdateAssemblies()
         # Diagnostic (2026-11-22, Doug: hanger-asy_1 dropped on '/'
         # showed under '/', yet vanished with the things deleted later):
@@ -891,6 +898,35 @@ class DocModel:
             print(f"[reparent] (diagnostic failed: {e})")
         self.parse_doc()
         return True
+
+    def reparent_components(self, uids, new_parent_uid):
+        """Move several components into one assembly (the tree's
+        "Move Selected Here"). Same per-item work as
+        reparent_component, but UpdateAssemblies() and parse_doc() run
+        ONCE at the end instead of once per item: on a very large model
+        each parse_doc is a full walk of the document, so N moves used
+        to cost N walks. The uids stay valid throughout because nothing
+        renumbers them until the final parse. Call inside one
+        undo_transaction. An exception propagates (the transaction
+        aborts, restoring the document). Returns (moved, failed): the
+        uids moved and the uids skipped because a label was missing
+        (those return before changing anything)."""
+        from OCP.XCAFDoc import XCAFDoc_DocumentTool
+        moved, failed = [], []
+        for uid in uids:
+            if self.reparent_component(uid, new_parent_uid,
+                                       defer_update=True):
+                moved.append(uid)
+            else:
+                failed.append(uid)
+        if moved:
+            shape_tool = XCAFDoc_DocumentTool.ShapeTool_s(self.doc.Main())
+            shape_tool.UpdateAssemblies()
+            print(f"[reparent] {len(moved)} item(s) moved under "
+                  f"'{self.label_dict[new_parent_uid]['name']}' "
+                  f"({len(failed)} skipped)")
+            self.parse_doc()
+        return moved, failed
 
     def delete_component(self, uid):
         """Delete a part or assembly component from the XDE document.

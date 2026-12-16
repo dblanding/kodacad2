@@ -255,6 +255,24 @@ mentions "Done"/"Nudge" buttons means those icons/controls.)
 - [ ] Drag an item onto "/" in the tree: it moves under the document
       root, stays there after later deletes, and the terminal prints a
       `[reparent]` line.
+- [ ] Move Selected Here: select two parts and an assembly (Ctrl-click
+      in the tree, then again with a box in the viewport), right-click
+      a different assembly far down the tree. The menu says "Move 3
+      Selected Here"; they move, nothing jumps in space, the status bar
+      says so, and ONE Ctrl+Z puts everything back. The command is gray
+      on a plain part, on `/` with nothing selected, and when the only
+      selected row is already inside the target. Selecting an assembly
+      and right-clicking one of its own children moves nothing and
+      says why. With a shared assembly as the target, every instance of
+      it shows the new children. Time it on the 300 MB file: one
+      parse at the end, not one per item.
+- [ ] Move Selected Here with a BOX selection: hide everything except
+      rod-assembly_1 and one nut-bolt-assembly, box-select, right-click
+      the target. The menu says "Move 2 Selected Here", the status bar
+      reports 2 whole assemblies, and no empty shells are left behind.
+      One part picked alone moves alone. Moving a nut-bolt-assembly out
+      of l-bracket-assembly_1 removes it from _2 as well (shared
+      definition), the status bar says so, and one Ctrl+Z restores both.
 - [ ] MMB drag in the outer ring of the viewport spins the view about the
       line of sight; RMB menu -> Level View (Z up) puts Z up.
 - [ ] RMB menu -> View by Curr WP (just below Fit): the view turns to look

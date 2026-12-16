@@ -25,6 +25,24 @@ and keep their place in space. The target must be an assembly; dropping
 onto a plain part is refused. A new sub-assembly is also the way to hide
 or show a group with one checkbox.
 
+**Or move them without dragging.** When the target assembly is far from
+the selected rows (a long, flat tree, say), select the rows, then
+right-click the assembly and choose **Move Selected Here**. The rows
+that were selected just before the right-click move into it, in one
+Undo step. The assembly can be anywhere in the tree, and a box selection
+in the viewport works too. A box picks only parts, so when you pick two
+or more parts of an assembly and **all** of its parts are selected, the
+assembly itself moves, not its parts one by one (that would leave an
+empty shell behind). A single part you pick always moves by itself.
+Rows already inside the target stay put, and a row whose parent
+assembly is also selected travels with that parent. The command is grayed out unless you right-click
+an assembly that has something to receive.
+
+**Shared assemblies.** An assembly that appears more than once (the two
+L-brackets in `as1-oc-214` share one definition) is stored once, so
+taking something out of one takes it out of every instance. The status
+bar says so, and Ctrl+Z undoes it.
+
 **Color them.** Right-click one of the selected rows and choose *Set
 Color...*. The color goes onto every selected part.
 
