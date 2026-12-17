@@ -7971,3 +7971,45 @@ Doug built the American S-20 crane and took twelve unordered notes. Agreed first
 - STEP import converts to millimeters using the file's declared unit. Evidence (Doug): `as1_pe_203.stp` (Pro/E) and `as1-oc-214.stp` (Open CASCADE) hold the same numbers, but the Pro/E file declares `CONVERSION_BASED_UNIT('INCH', 25.4 mm)` while the other declares millimeters; the Pro/E model arrives 25.4 times larger. Both files are self-consistent: Pro/E's own plate volume (530,575) is 180 x 150 x 20 less six holes, labeled cubic inches, so the model was most likely built in an inch template with millimeter-sized dimensions. Treated as an outlier; not pursued.
 - Check for a future size surprise: a model whose size is off by 25.4 may simply declare a different unit; look at the file's `LENGTH_UNIT` first.
 
+## 2026-12-11
+
+### Docs: README cut, annotated screenshot, ARCHITECTURE page
+- `imgs/kodacad-ui-annotated.png`: the main window with 14 numbered callouts (title bar, menus, tree, WP list, viewport, view cube, 2D tools, section view controls, message label, line edit, Current Operation, End Operation, Units, Pen). The legend sits under it in the README. Doug sends each new screenshot and the callouts are redrawn.
+- New `docs/ARCHITECTURE.md`: code map, developer notes and the design-document links that used to crowd the README.
+- `tools/check_docs.py` gained `check_code_map`: every top-level `.py` file must be mentioned in ARCHITECTURE.md, and every code-map entry must exist.
+- `docs/INDEX.md` retitled "How to use KodaCAD"; the getting-help and tutorial descriptions moved into it, and the crash note moved under Installation.
+- New concept page `docs/concepts/parts-and-instances.md` (XDE stands for "Extended Data Exchange").
+
+## 2026-12-12
+
+### Docs: README down to a front page, five more concept pages, section view topic
+- README cut from 505 to about 141 lines: pitch, annotated screenshot and legend, Dynamic modeling, Installation, a link to the INDEX and a "For developers" link. `docs/WRITING_DOCS.md` updated to match.
+- New concept pages: `booleans-and-guard-rails.md`, `selecting-groups.md`, `colors.md`, `frames.md`. Checked in the code that Pull, Boolean and the loft all go through `safe_boolean.run_boolean`.
+- New help topic `docs/help/section-view.md` (Views group). Dir turns the section on, Pos drags the plane, Rev switches the cut side. Doug noticed the gap himself: the README legend named the controls but nothing explained them.
+
+## 2026-12-16
+
+### Move Selected Here (tree context menu)
+- Need (Doug): sorting a 307 MB flat STEP file into sub-assemblies. A new assembly lands at the bottom of the tree, far from the selected parts, so dragging is impractical. Select rows in the tree, or box-select in the viewport, then right-click the target assembly.
+- `move_plan.py` (plain Python, 16 tests in `test_move_plan.py`) plans the move. `DocModel.reparent_components` does one UpdateAssemblies and one parse_doc for the whole batch; per-item `reparent_component` ran both every time.
+- Qt replaces the tree selection on the right-button press, before `contextMenu` runs, so the command was grayed out. `TreeView.mousePressEvent` now captures the selection first.
+- A box select picks parts, not assemblies, which left empty shells behind. A whole assembly is now moved when two or more of its parts are selected and all of its parts are; a lone part moves alone; nothing is promoted to the target or its ancestors.
+- Shared definitions: taking a nut-bolt-assembly out of one l-bracket-assembly instance removes it from both (as1-oc-214; Doug confirmed this is expected). The status bar says "name (shared by N)".
+
+## 2026-12-17
+
+### Huge STEP files: Accurate Picking toggle, batched viewer updates
+- Doug's 307 MB flat STEP file: terminal activity at 3 min, drawing from 4 min, finished at 21 min; CAD Assistant loads the same file in 3:17 and hides and shows instantly.
+- Terminal timing (255 parts, 401 s inside `draw_shape`): `nurbs` 129 s (32%), display 103 s (26%; three 164-face parts took 26-29 s each), `mesh` 98 s (24%), `check` 56 s (14%). The pick workaround ran on 153 of 255 parts. 248 of 255 parts share a face count with another part (not proven identical).
+- Found in the code: `draw_shape` ended with its own `UpdateCurrentViewer()` for every part, after the stage timer prints, so none of the stage numbers include it. `erase_shape` called `Remove(ais, True)` and `Erase(ais, True)`, two viewer updates per hidden part. `Remove` also destroys the display object, so showing a part is a full rebuild (about 1.3 s per part even with the prepared shape cached).
+- `draw_shape(uid, update=True, accurate=None)` and `erase_shape(uid, update=True)`. `redraw()`, the reconcile loop and the tree-checkbox hide/show loop pass `update=False` and refresh once at the end. The viewport now stays blank during a big load; the terminal prints `[redraw] 25/N parts`, `[perf] redraw`, `[perf] hide/show` and `[perf] refine` lines.
+- New Utility > Accurate Picking checkbox. Unticked, `draw_shape` skips the pathology check and the display-only NurbsConvert (the Session 60 pick workaround). `_prep_gate {uid: bool}` records which parts went through the check. New Utility > Refine Picking of Visible Parts re-prepares the visible parts that did not. Help topic `docs/help/huge-files.md`.
+- Result: reload of the saved session 8:20 (was 21:00). Hide is instant. Showing took about 10 s for each of two sub-assemblies and about 25 s for the one holding the rest of the model. No picking problems noticed on the rod and bolt cylinders in as1-oc-214, nor after reloading the big file.
+- Decision (Doug): commit with Accurate Picking unticked by default. Watch for the Session 60 symptom (cylinder faces mis-picking after save and reload); Refine Picking is the cure.
+
+### Not done yet (candidates for the huge-file work)
+- Keep the display objects and Erase/Display them for hide/show instead of removing and rebuilding.
+- Share prepared shapes between identical parts (key the cache on a geometry signature, after checking they really are identical).
+- Find why three parts spend 26-29 s in the display stage.
+- Defer or skip the `check` stage.
+

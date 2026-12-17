@@ -726,6 +726,18 @@ class MainWindow(QMainWindow):
         self._history_listeners = []  # Session 148: called after Undo/Redo
         self._display_prep_cache = {}  # {uid: (src_shape,
         # prepared_shape)} -- Session 61 draw-prep cache
+        # 2026-12-17: picking-workaround toggle (Utility menu). When
+        # False, draw_shape skips the pathology check and the display-
+        # only NurbsConvert (much faster; cylinders from the STEP
+        # reader's reversed parametrization may then mis-pick).
+        # _prep_gate {uid: bool} records parts whose prepared shape went
+        # through the gate (True = converted); a part prepared with the
+        # toggle off has no entry, and Refine Picking re-prepares it.
+        self.accurate_picking = False   # off by default: big files show
+        # much sooner (Doug's 307 MB test: reload 8:20 vs 21:00)
+        self._prep_gate = {}
+        self._perf_updates = 0      # viewer updates since last report
+        self._perf_update_s = 0.0   # seconds spent in them
         self._face_prep_map = {}  # {uid: (analytic_shape, [(analytic_face,
         # surrogate_face), ...])} -- Session 91: shell()/fillet() were
         # both operating on the NurbsConvert surrogate (multi-patch)
@@ -818,6 +830,23 @@ class MainWindow(QMainWindow):
             _action.setMenuRole(QAction.NoRole)
             _action.triggered.connect(_callable)
             self._menus[menu_name].addAction(_action)
+        except KeyError:
+            raise ValueError("the menu item %s does not exist" % (menu_name))
+
+    def add_toggle_to_menu(self, menu_name, text, checked, _callable,
+                           tip=""):
+        """Add a checkable menu item; _callable(bool) runs when toggled."""
+        assert callable(_callable), "the function supplied is not callable"
+        try:
+            _action = QAction(text, self)
+            _action.setMenuRole(QAction.NoRole)
+            _action.setCheckable(True)
+            _action.setChecked(bool(checked))
+            if tip:
+                _action.setStatusTip(tip)
+            _action.toggled.connect(_callable)
+            self._menus[menu_name].addAction(_action)
+            return _action
         except KeyError:
             raise ValueError("the menu item %s does not exist" % (menu_name))
 
@@ -1185,23 +1214,36 @@ class MainWindow(QMainWindow):
         # Session 63), so a workplane is now hidden by removing just its
         # own objects, exactly like deleteItem() does, and the viewer
         # is refreshed once at the end.
+        # 2026-12-17: erase_shape()/draw_shape() used to refresh the
+        # viewer once (erase: twice) PER PART, so hiding an assembly of
+        # N parts cost 2N full redraws. They now take update=False and
+        # the viewer is refreshed once at the end.
+        import time as _time
+        _t_hs = _time.monotonic()
+        self._perf_reset()
         changed_wp = False
+        n_hid = n_shown = 0
         for uid in newly_unchecked:
             if uid in self.wp_dict:
                 self._erase_wp(uid)
                 changed_wp = True
             elif uid in dm.part_dict:
-                self.erase_shape(uid)  # Erase the shape
+                self.erase_shape(uid, update=False)  # Erase the shape
+                n_hid += 1
         for uid in newly_checked:
             if uid in dm.part_dict:
-                self.draw_shape(uid)  # Draw the shape
+                self.draw_shape(uid, update=False)  # Draw the shape
+                n_shown += 1
             elif uid in self.wp_dict:
                 self.draw_wp(uid, repaint=False)  # Draw the workplane
                 changed_wp = True
         self.hide_list = unchecked
-        if changed_wp:
-            self.canvas._display.Context.UpdateCurrentViewer()
-            self.canvas.update()
+        if changed_wp or n_hid or n_shown:
+            self._viewer_update()
+        if n_hid + n_shown > 3:
+            print(f"[perf] hide/show: {n_hid} hidden, {n_shown} shown "
+                 f"in {_time.monotonic() - _t_hs:.2f}s")
+        self._perf_report("hide/show")
 
     def syncUncheckedToHideList(self):
         """Use this method after building a new treeView to make sure items
@@ -3134,6 +3176,7 @@ class MainWindow(QMainWindow):
         stale = [u for u in self.hide_list if u not in valid_uids]
         for u in stale:
             self.hide_list.remove(u)
+        self._perf_reset()
         _t_removed0 = _time.monotonic()
         removed = old_uids - new_uids
         for uid in removed:
@@ -3162,7 +3205,7 @@ class MainWindow(QMainWindow):
             if uid in self.hide_list:
                 continue
             _t_draw0 = _time.monotonic()
-            self.draw_shape(uid)
+            self.draw_shape(uid, update=False)
             _dt_draw = _time.monotonic() - _t_draw0
             name = dm.part_dict.get(uid, {}).get('name', '?')
             _draw_timings.append((_dt_draw, uid, name))
@@ -3171,10 +3214,10 @@ class MainWindow(QMainWindow):
         _n_skipped = len(new_uids) - len(to_redraw)
         _dt_survivors = _time.monotonic() - _t_survivors0
         _t1 = _time.monotonic()
-        context.UpdateCurrentViewer()
-        self.canvas.update()
+        self._viewer_update()
         _dt_total = _time.monotonic() - _t0
         _dt_repaint = _time.monotonic() - _t1
+        self._perf_report("reconcile")
         if removed or stale:
             print(f"[reconcile] {len(removed)} removed, "
                  f"{len(stale)} stale hide_list entr"
@@ -3226,9 +3269,17 @@ class MainWindow(QMainWindow):
             context.SetAutoActivateSelection(True)
         context.RemoveAll(False)
         # Redraw all parts except those hidden
-        for uid in dm.part_dict:
-            if uid not in self.hide_list:
-                self.draw_shape(uid)
+        # 2026-12-17: draw_shape(update=False) -- one viewer update at
+        # the end instead of one per part; progress goes to the terminal.
+        import time as _time
+        _t_rd = _time.monotonic()
+        self._perf_reset()
+        _todo = [u for u in dm.part_dict if u not in self.hide_list]
+        for _i, uid in enumerate(_todo, 1):
+            self.draw_shape(uid, update=False)
+            if len(_todo) > 50 and _i % 25 == 0:
+                print(f"[redraw] {_i}/{len(_todo)} parts, "
+                     f"{_time.monotonic() - _t_rd:.0f}s")
         # Redraw workplanes except those hidden
         self.redraw_workplanes()
         # RemoveAll() above wipes EVERYTHING in the context, not just
@@ -3243,8 +3294,14 @@ class MainWindow(QMainWindow):
         for stale in [u for u in self._display_prep_cache
                       if u not in dm.part_dict]:
             del self._display_prep_cache[stale]
-        context.UpdateCurrentViewer()
-        self.canvas.update()
+            self._prep_gate.pop(stale, None)
+        self._viewer_update()
+        if len(_todo) > 10:
+            print(f"[perf] redraw: {len(_todo)} part(s) in "
+                 f"{_time.monotonic() - _t_rd:.1f}s (viewer update "
+                 f"{self._perf_update_s:.2f}s); accurate picking "
+                 f"{'on' if self.accurate_picking else 'off'}")
+        self._perf_report("redraw")
 
     
     def redraw_workplanes(self):
@@ -3529,12 +3586,19 @@ class MainWindow(QMainWindow):
             if repaint:
                 self.canvas._display.Repaint()
 
-    def draw_shape(self, uid):
-        """Draw the part (shape) with uid."""
+    def draw_shape(self, uid, update=True, accurate=None):
+        """Draw the part (shape) with uid.
+
+        update=False leaves the viewer refresh to the caller (loops over
+        many parts refresh once at the end). accurate=None follows the
+        Utility > Accurate Picking toggle; True/False overrides it."""
         context = self.canvas._display.Context
         if uid:
             import time as _time
             _t0 = _time.monotonic()
+            _gate_off = False  # True when the toggle skipped the gate
+            if accurate is None:
+                accurate = self.accurate_picking
             _needs_wa = None  # stays None on the cache-hit path --
             # only ever computed below, inside the cache-miss branch
             # ERASE-BEFORE-REDISPLAY (Session 70, Doug's fillet/undo
@@ -3598,7 +3662,12 @@ class MainWindow(QMainWindow):
                 _stg = {}                  # stage timings (s), shown if slow
                 _tm = _time.monotonic()
                 cached = self._display_prep_cache.get(uid)
-                if cached is not None and cached[0].IsSame(shape):
+                _hit = cached is not None and cached[0].IsSame(shape)
+                if _hit and accurate and uid not in self._prep_gate:
+                    # Prepared while the toggle was off (never went
+                    # through the pathology check): prepare it again.
+                    _hit = False
+                if _hit:
                     shape = cached[1]
                 else:
                     # COPY BEFORE ANY DISPLAY-PREP MUTATION (the
@@ -3648,7 +3717,15 @@ class MainWindow(QMainWindow):
                             self._copy_warned = True
                     _stg["copy"] = _time.monotonic() - _tm
                     _tm = _time.monotonic()
-                    _needs_wa = _needs_analytic_workaround(shape)
+                    if accurate:
+                        _needs_wa = _needs_analytic_workaround(shape)
+                        self._prep_gate[uid] = bool(_needs_wa)
+                    else:
+                        # Toggle off: skip the area check and the
+                        # NurbsConvert (2026-12-17).
+                        _needs_wa = False
+                        _gate_off = True
+                        self._prep_gate.pop(uid, None)
                     _stg["check"] = _time.monotonic() - _tm
                     _tm = _time.monotonic()
                     if _needs_wa:
@@ -3886,7 +3963,8 @@ class MainWindow(QMainWindow):
             # None on the cache-hit path (fast; never recomputed).
             _dt_shape = _time.monotonic() - _t0
             if _dt_shape > 0.5:
-                _wa_str = ("cached" if _needs_wa is None
+                _wa_str = ("off" if _gate_off else
+                          "cached" if _needs_wa is None
                           else str(_needs_wa))
                 print(f"[draw_shape] uid={uid!r} "
                      f"_needs_analytic_workaround={_wa_str} "
@@ -3910,18 +3988,89 @@ class MainWindow(QMainWindow):
                 print(f"[draw_shape]   stages: {_stages or 'cached'}; "
                      f"rest (display) {max(_dt_shape - _acc, 0.0):.2f}s; "
                      f"{_nf} faces after conversion")
-        context.UpdateCurrentViewer()
-        self.canvas.update()
+        if update:
+            self._viewer_update()
 
-    def erase_shape(self, uid):
-        """Erase the part (shape) with uid."""
+    def _viewer_update(self):
+        """Refresh the viewer, and tally what it cost (_perf_report)."""
+        import time as _time
+        _t = _time.monotonic()
+        self.canvas._display.Context.UpdateCurrentViewer()
+        self.canvas.update()
+        self._perf_updates += 1
+        self._perf_update_s += _time.monotonic() - _t
+
+    def _perf_reset(self):
+        """Start a new viewer-update tally (call at the start of a batch)."""
+        self._perf_updates = 0
+        self._perf_update_s = 0.0
+
+    def _perf_report(self, label):
+        """Print, then reset, the viewer-update tally if it was notable."""
+        n, s = self._perf_updates, self._perf_update_s
+        self._perf_updates = 0
+        self._perf_update_s = 0.0
+        if n >= 5 or s >= 0.5:
+            print(f"[perf] {label}: {n} viewer update(s) took {s:.2f}s")
+
+    def erase_shape(self, uid, update=True):
+        """Erase the part (shape) with uid. update=False leaves the
+        viewer refresh to the caller (loops refresh once at the end)."""
         if uid in self.ais_shape_dict:
             context = self.canvas._display.Context
             aisShape = self.ais_shape_dict[uid]
             # This did the job prior to PyOCC 7.6
-            context.Remove(aisShape, True)
+            context.Remove(aisShape, update)
             # Added to get 'hide' working in PyOCC 7.6
-            context.Erase(aisShape, True)
+            context.Erase(aisShape, update)
+
+    def setAccuratePicking(self, on):
+        """Utility > Accurate Picking toggled (2026-12-17). Affects
+        parts drawn from now on; Refine Picking handles the ones shown."""
+        self.accurate_picking = bool(on)
+        if on:
+            msg = ("Accurate picking ON for parts drawn from now on. "
+                   "Use Utility > Refine Picking to convert the parts "
+                   "already shown.")
+        else:
+            msg = ("Accurate picking OFF: parts drawn from now on skip "
+                   "the cylinder-pick workaround (faster; curved faces "
+                   "may mis-pick). Utility > Refine Picking converts "
+                   "the visible parts later.")
+        self.statusBar().showMessage(msg, 12000)
+
+    def refinePicking(self):
+        """Utility > Refine Picking of Visible Parts: re-prepare every
+        visible part that was drawn with accurate picking off, this time
+        with the pick workaround. Hidden parts are left alone."""
+        import time as _time
+        todo = [u for u in dm.part_dict
+                if u not in self.hide_list and u not in self._prep_gate]
+        if not todo:
+            self.statusBar().showMessage(
+                "Nothing to refine: every visible part is already "
+                "prepared for accurate picking.", 6000)
+            return
+        _t0 = _time.monotonic()
+        self._perf_reset()
+        QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
+        try:
+            for i, uid in enumerate(todo, 1):
+                self.draw_shape(uid, update=False, accurate=True)
+                if len(todo) > 50 and i % 25 == 0:
+                    print(f"[refine] {i}/{len(todo)} parts, "
+                         f"{_time.monotonic() - _t0:.0f}s")
+            self._viewer_update()
+        finally:
+            QApplication.restoreOverrideCursor()
+        n_conv = sum(1 for u in todo if self._prep_gate.get(u))
+        dt = _time.monotonic() - _t0
+        print(f"[perf] refine: {len(todo)} part(s) in {dt:.1f}s, "
+             f"{n_conv} needed the pick workaround")
+        self._perf_report("refine")
+        self.statusBar().showMessage(
+            f"Refined {len(todo)} part(s) in {dt:.0f} s; "
+            f"{n_conv} needed the pick workaround.", 10000)
 
     #############################################
     #

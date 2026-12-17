@@ -4322,6 +4322,15 @@ if __name__ == "__main__":
     win.add_function_to_menu(
         "Utility", "Clear Line Edit Stack", win.clearLEStack)
     win.add_function_to_menu("Utility", "Calculator", win.launchCalc)
+    win._menus["Utility"].addSeparator()
+    win.add_toggle_to_menu(
+        "Utility", "Accurate Picking (slower for big files)",
+        win.accurate_picking,
+        win.setAccuratePicking,
+        tip="Off: skip the display step that makes imported cylinders "
+            "pick correctly. Much faster to show a big file.")
+    win.add_function_to_menu(
+        "Utility", "Refine Picking of Visible Parts", win.refinePicking)
     win.add_menu("Help")
     win.add_function_to_menu("Help", "Help Topics...", win.showHelp)
     from PySide6.QtWidgets import QWhatsThis

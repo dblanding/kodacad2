@@ -273,6 +273,22 @@ mentions "Done"/"Nudge" buttons means those icons/controls.)
       One part picked alone moves alone. Moving a nut-bolt-assembly out
       of l-bracket-assembly_1 removes it from _2 as well (shared
       definition), the status bar says so, and one Ctrl+Z restores both.
+- [ ] Picking toggle: Utility -> Accurate Picking is UNticked at startup.
+      Load Session of as1-oc-214: it displays, and no part prints a `nurbs`
+      stage. Hover a cylinder: it may highlight in the wrong place (the
+      known trade-off). Utility ->
+      Refine Picking of Visible Parts: the status bar reports N parts, the
+      cylinders now highlight correctly, and a second Refine says there is
+      nothing to refine.
+- [ ] Hide / show an assembly in the tree: the viewer refreshes once, and
+      a big assembly prints one `[perf] hide/show` line.
+- [ ] Big file (300 MB), Accurate Picking off: time the load. The terminal
+      prints `[redraw] 25/N parts` progress and one `[perf] redraw:` line
+      with the total time and the cost of the single viewer update. The
+      viewport stays blank until the end.
+- [ ] The Session 60 two-can repro (save, reload): with Accurate Picking
+      unticked the cans may mis-pick; Refine Picking of Visible Parts, or
+      tick it and reload, and every side of both cans highlights again.
 - [ ] MMB drag in the outer ring of the viewport spins the view about the
       line of sight; RMB menu -> Level View (Z up) puts Z up.
 - [ ] RMB menu -> View by Curr WP (just below Fit): the view turns to look
