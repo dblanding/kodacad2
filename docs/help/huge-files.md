@@ -27,8 +27,9 @@ should not, near curved faces.
   deals with the parts already shown.
 - A part that has been refined stays refined until you change it (a
   fillet, a move). A changed part is redrawn the way the tick says.
-- Hiding and showing parts is quicker than it was: the viewer refreshes
-  once for the whole batch.
+- Hiding a part only switches its picture off, so showing it again is
+  quick. A part that was hidden when the file loaded has no picture yet,
+  so its first show takes longer; after that it is quick too.
 - The terminal prints `[redraw]` progress and `[perf]` timing lines on big
   files. Include them if you report a slow case.
 

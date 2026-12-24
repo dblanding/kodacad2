@@ -51,6 +51,7 @@ from OCP.TopoDS import TopoDS, TopoDS_Edge, TopoDS_Vertex
 from koda_viewport import KodaViewport  # For pythonocc-7.5
 import rpnCalculator
 import move_plan
+import ais_retain
 from docmodel import DocModel, undo_transaction
 from version import APP_VERSION
 
@@ -715,7 +716,10 @@ class MainWindow(QMainWindow):
         self.transparency_dict = {}  # {uid: part display transparency}
         # {uid: [list of ancestor shapes]}
         self.ancestor_dict = defaultdict(list)
-        self.ais_shape_dict = {}  # {uid: <AIS_Shape> object}
+        # 2026-12-24: AisShapeDict also keeps .retained {uid: (ais,
+        # stamp)} for parts hidden by ERASING (see ais_retain.py).
+        self.ais_shape_dict = ais_retain.AisShapeDict()  # {uid: <AIS_Shape>}
+        self._reuse_count = 0  # hidden parts re-shown from a kept object
         # Session 145: DISPLAY-ONLY per-face colors (tutorial
         # illustrations). {uid: (displayed_shape, [(face, (r,g,b)),..])}
         # -- faces are faces of the cached DISPLAY-PREPARED shape, so
@@ -1220,6 +1224,7 @@ class MainWindow(QMainWindow):
         # the viewer is refreshed once at the end.
         import time as _time
         _t_hs = _time.monotonic()
+        _r0 = self._reuse_count
         self._perf_reset()
         changed_wp = False
         n_hid = n_shown = 0
@@ -1228,7 +1233,9 @@ class MainWindow(QMainWindow):
                 self._erase_wp(uid)
                 changed_wp = True
             elif uid in dm.part_dict:
-                self.erase_shape(uid, update=False)  # Erase the shape
+                # retain=True: keep the display object (just stop drawing
+                # it) so showing the part again is instant.
+                self.erase_shape(uid, update=False, retain=True)
                 n_hid += 1
         for uid in newly_checked:
             if uid in dm.part_dict:
@@ -1242,6 +1249,7 @@ class MainWindow(QMainWindow):
             self._viewer_update()
         if n_hid + n_shown > 3:
             print(f"[perf] hide/show: {n_hid} hidden, {n_shown} shown "
+                 f"({self._reuse_count - _r0} re-shown from kept objects) "
                  f"in {_time.monotonic() - _t_hs:.2f}s")
         self._perf_report("hide/show")
 
@@ -3268,6 +3276,7 @@ class MainWindow(QMainWindow):
             self.canvas._display.SetSelectionModeNeutral()
             context.SetAutoActivateSelection(True)
         context.RemoveAll(False)
+        self.ais_shape_dict.retained.clear()  # all gone from the viewer
         # Redraw all parts except those hidden
         # 2026-12-17: draw_shape(update=False) -- one viewer update at
         # the end instead of one per part; progress goes to the terminal.
@@ -3620,6 +3629,13 @@ class MainWindow(QMainWindow):
             # not) is exactly what produces 'scars at the tangencies'.
             # Identical fix already proven for draw_wp earlier this
             # session -- same disease, same cure, different function.
+            # 2026-12-24: a part that was hidden by erasing is shown
+            # again from the object kept for it, when nothing it was
+            # built from has changed (no rebuild: seconds -> instant).
+            if self._reshow_retained(uid, context):
+                if update:
+                    self._viewer_update()
+                return
             _prior_ais = self.ais_shape_dict.pop(uid, None)
             if _prior_ais is not None:
                 try:
@@ -4013,16 +4029,70 @@ class MainWindow(QMainWindow):
         if n >= 5 or s >= 0.5:
             print(f"[perf] {label}: {n} viewer update(s) took {s:.2f}s")
 
-    def erase_shape(self, uid, update=True):
+    def erase_shape(self, uid, update=True, retain=False):
         """Erase the part (shape) with uid. update=False leaves the
-        viewer refresh to the caller (loops refresh once at the end)."""
+        viewer refresh to the caller (loops refresh once at the end).
+
+        retain=True (the tree's hide) only ERASES the display object and
+        keeps it, with a stamp of what it was built from, so that
+        draw_shape can show it again without rebuilding it. The default
+        removes it, as before: every caller that is about to redraw the
+        part from changed data wants that."""
         if uid in self.ais_shape_dict:
             context = self.canvas._display.Context
             aisShape = self.ais_shape_dict[uid]
+            if retain:
+                context.Erase(aisShape, update)
+                self.ais_shape_dict.retained[uid] = (
+                    aisShape, self._ais_stamp(uid))
+                return
+            self.ais_shape_dict.retained.pop(uid, None)
             # This did the job prior to PyOCC 7.6
             context.Remove(aisShape, update)
             # Added to get 'hide' working in PyOCC 7.6
             context.Erase(aisShape, update)
+
+    def _ais_stamp(self, uid):
+        """What the part's display object is built from (ais_retain)."""
+        pd = dm.part_dict.get(uid)
+        if pd is None:
+            return None
+        return ais_retain.make_stamp(
+            pd.get("shape"), pd.get("color"),
+            self.transparency_dict.get(uid, 0.0),
+            self.face_colors.get(uid))
+
+    def _reshow_retained(self, uid, context):
+        """Show uid again from the display object kept when it was
+        hidden. True if that worked; False means draw_shape must build
+        the part as usual (which also removes the old object)."""
+        rec = self.ais_shape_dict.retained.pop(uid, None)
+        if rec is None:
+            return False
+        status = None
+        try:
+            status = context.DisplayStatus(rec[0])
+        except Exception as e1:
+            try:
+                status = rec[0].DisplayStatus()
+            except Exception:
+                if not getattr(self, "_status_warned", False):
+                    print(f"[reshow] cannot read an object's display "
+                         f"status ({e1}) -- hidden parts are rebuilt "
+                         f"when shown, as before")
+                    self._status_warned = True
+        ok, _why = ais_retain.can_reuse(
+            rec, self.ais_shape_dict.get(uid), self._ais_stamp(uid),
+            status, self.accurate_picking, uid in self._prep_gate)
+        if not ok:
+            return False
+        try:
+            context.Display(rec[0], False)
+        except Exception as e:
+            print(f"[reshow] Display failed for {uid}: {e}")
+            return False
+        self._reuse_count += 1
+        return True
 
     def setAccuratePicking(self, on):
         """Utility > Accurate Picking toggled (2026-12-17). Affects

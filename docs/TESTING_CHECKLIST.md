@@ -282,6 +282,18 @@ mentions "Done"/"Nudge" buttons means those icons/controls.)
       nothing to refine.
 - [ ] Hide / show an assembly in the tree: the viewer refreshes once, and
       a big assembly prints one `[perf] hide/show` line.
+- [ ] Hide an assembly, then show it again: the second show is near
+      instant, and the `[perf] hide/show` line counts the parts re-shown
+      from kept objects. Hide a part, change its color (or make it
+      transparent) while it is hidden, then show it: it has the NEW color.
+      Hide a part, move it with the Position dialog, show it: it is in the
+      new place. Hover and click a re-shown part: it highlights and
+      selects like any other.
+- [ ] Load a session with some parts already hidden: the first show of one
+      of them builds it (slower); hiding and showing it again is instant.
+- [ ] With the section view on, hide and show a part: it is cut like the
+      rest. Pose a mechanism with some parts hidden, close it, show them:
+      they are where the document puts them.
 - [ ] Big file (300 MB), Accurate Picking off: time the load. The terminal
       prints `[redraw] 25/N parts` progress and one `[perf] redraw:` line
       with the total time and the cost of the single viewer update. The
