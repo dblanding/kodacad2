@@ -8023,3 +8023,9 @@ Doug built the American S-20 crane and took twelve unordered notes. Agreed first
 - `ais_retain.py` (plain Python, `test_ais_retain.py`): `AisShapeDict` is `ais_shape_dict` plus `.retained {uid: (ais, stamp)}`. The tree's hide now calls `erase_shape(uid, retain=True)`: `Erase` only, and the part's stamp (shape, color, transparency, face colors) is saved. `draw_shape` first tries `_reshow_retained`: if it is the same object, its stamp still matches, and OCCT says it is erased (`DisplayStatus`), it just calls `Display`. Otherwise it rebuilds, as before. Assigning, popping, deleting or clearing a uid in the dict drops its retained record, and `redraw()` clears them all after `RemoveAll`.
 - Not covered: a part hidden when the file loads has no object yet, so its first show builds it. The Accurate Picking toggle is checked at show time (ticked and never prepared: rebuild).
 - Untested idea: re-organizing was slow because Move Selected Here gives moved parts new uids, and the prepared-shape cache is keyed by uid, so every moved part was prepared again. Keying the cache by shape would avoid that.
+
+### Mesh deviation: coarser display mesh cut the load time
+- Doug timed the reload of the 82 MB chassis (972 parts) with different `MESH_REL` values: 1.5e-4 took 3:17, 6.0e-4 took 1:53, 1.2e-3 took 1:36. He saw slight flats on some cylinders at 1.2e-3 and none at 6.0e-4. FreeCAD loads the same file in 1:54 and CAD Assistant in 1:02. `MESH_REL` is now 6.0e-4.
+- FreeCAD's display deflection is `(dx+dy+dz)/300 x 0.2` of the part's bounding box (`Part::Tools::getDeflection`), roughly 6-8x coarser than KodaCAD's old 1.5e-4 of the diagonal. The angular limit is the same (0.5 rad against FreeCAD's 28.5 degrees).
+- Left alone: the 58 s before the terminal first prints (reading and parsing the file), which would be the next place to look.
+

@@ -485,7 +485,7 @@ def _clip_line_to_rect(cline, bounds):
 # the NurbsConvert'ed faces then took 16.7 s and 695,000 triangles
 # (probe_mesh_time.py); at 1 mm: 0.27 s, 60,000 triangles. So the
 # deviation is now proportional to the part's size, within limits.
-MESH_REL = 1.5e-4      # of the bounding-box diagonal (7176 mm -> 1.08 mm)
+MESH_REL = 6.0e-4      # of the bounding-box diagonal (was 1.5e-4)
 MESH_MIN = 0.001       # mm (1 micron: parts down to ~7 mm scale alike;
                        # OCCT's own tolerance is 1e-7, stay well above)
 MESH_MAX = 2.0         # mm
