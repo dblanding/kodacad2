@@ -8028,4 +8028,11 @@ Doug built the American S-20 crane and took twelve unordered notes. Agreed first
 - Doug timed the reload of the 82 MB chassis (972 parts) with different `MESH_REL` values: 1.5e-4 took 3:17, 6.0e-4 took 1:53, 1.2e-3 took 1:36. He saw slight flats on some cylinders at 1.2e-3 and none at 6.0e-4. FreeCAD loads the same file in 1:54 and CAD Assistant in 1:02. `MESH_REL` is now 6.0e-4.
 - FreeCAD's display deflection is `(dx+dy+dz)/300 x 0.2` of the part's bounding box (`Part::Tools::getDeflection`), roughly 6-8x coarser than KodaCAD's old 1.5e-4 of the diagonal. The angular limit is the same (0.5 rad against FreeCAD's 28.5 degrees).
 - Left alone: the 58 s before the terminal first prints (reading and parsing the file), which would be the next place to look.
+- Summarizing the load time improvement for the original **307 MB step file**:
+    * KodaCAD:
+        * Initially took 21 minutes
+        * Now improved to **5 minutes**
+    * For comparison:
+        * FreeCAD load time = 6 min 40 sec
+        * CAD Assistant load time = 3 minutes
 
