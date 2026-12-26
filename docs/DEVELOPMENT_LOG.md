@@ -8036,3 +8036,12 @@ Doug built the American S-20 crane and took twelve unordered notes. Agreed first
         * FreeCAD load time = 6 min 40 sec
         * CAD Assistant load time = 3 minutes
 
+## 2026-12-25
+
+### Huge assemblies: one prepared shape per part definition
+- Doug's terminal output from a Move Selected Here on the 307 MB file: the move and reconcile were fast, but five moved parts were each copied and meshed again (0.5-1.6 s each, about 6.5 s, mesh about 5 s of it), and a following show of 556 parts took 18.6 s with 0 re-shown from kept objects (about 12 s of that is building display objects from already-meshed shapes, about 22 ms each, which this change does not touch).
+- Cause: `_display_prep_cache` is keyed by uid and validated with `IsSame`. A moved component gets a new label, so a new uid. Also, `parse_doc` builds nested parts' located shapes with `BRepBuilderAPI_Transform`, which makes a fresh `TopLoc_Location` datum each time, and `IsSame` compares locations by datum identity, so a numerically unchanged part misses after a document change. The mesh lives in the TShape and the prototype's TShape does not change in either case.
+- `prep_share.py` (plain Python, `test_prep_share.py`): `SharedPrepCache` keeps, per prototype label entry (`label_dict[uid]['ref_entry']`, stable when a component moves), the source TShape at identity location and the prepared, meshed copy at identity location. A miss in the uid cache now asks it first; a hit costs `base.Located(instance_location)`, no copy and no mesh. A hit needs the same TShape (`IsSame` with the location stripped) and orientation. Converted (Accurate Picking) shapes are not shared; an entry prepared with the toggle off is not used for a draw with it on. `put` refuses (and counts) a copy whose location differs from its source, since BRepBuilderAPI_Copy keeping the location is assumed, not verified.
+- `[cache] <label>: N part(s) shown from a shared prepared shape (no copy, no mesh), M prepared from scratch, R not shareable` is printed by the batch loops. R above 0 means the location assumption is wrong.
+- Not covered: identical parts under DIFFERENT prototype labels (flat STEP imports) and the roughly 22 ms per display object.
+

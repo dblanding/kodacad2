@@ -291,6 +291,14 @@ mentions "Done"/"Nudge" buttons means those icons/controls.)
       selects like any other.
 - [ ] Load a session with some parts already hidden: the first show of one
       of them builds it (slower); hiding and showing it again is instant.
+- [ ] Shared prepared shapes: in a session with several visible parts,
+      Move Selected Here (and a tree drag) to another assembly. The
+      terminal prints a `[cache] reconcile:` line with most parts "shown
+      from a shared prepared shape" and few or none "prepared from
+      scratch", and the parts look the same and are in the same places.
+      Undo (Ctrl+Z) and redo: the same. Two shared instances (as1-oc-214's
+      two l-brackets): hover and select each; fillet one: both change.
+      With Accurate Picking ticked, repeat a move: parts still pick right.
 - [ ] With the section view on, hide and show a part: it is cut like the
       rest. Pose a mechanism with some parts hidden, close it, show them:
       they are where the document puts them.

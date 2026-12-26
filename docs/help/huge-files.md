@@ -30,6 +30,10 @@ should not, near curved faces.
 - Hiding a part only switches its picture off, so showing it again is
   quick. A part that was hidden when the file loaded has no picture yet,
   so its first show takes longer; after that it is quick too.
+- Moving parts to another assembly does not mesh them again. KodaCAD keeps
+  one prepared shape per part definition and every copy of that part shows
+  it. The terminal prints a `[cache]` line saying how many parts were
+  shown that way and how many had to be prepared from scratch.
 - The terminal prints `[redraw]` progress and `[perf]` timing lines on big
   files. Include them if you report a slow case.
 

@@ -52,6 +52,7 @@ from koda_viewport import KodaViewport  # For pythonocc-7.5
 import rpnCalculator
 import move_plan
 import ais_retain
+import prep_share
 from docmodel import DocModel, undo_transaction
 from version import APP_VERSION
 
@@ -740,6 +741,13 @@ class MainWindow(QMainWindow):
         self.accurate_picking = False   # off by default: big files show
         # much sooner (Doug's 307 MB test: reload 8:20 vs 21:00)
         self._prep_gate = {}
+        # 2026-12-25: one prepared (copied + meshed) shape per part
+        # DEFINITION (prototype label), shown at each instance's own
+        # location. _display_prep_cache is keyed by uid, and a moved part
+        # gets a new uid (and parse_doc rebuilds located shapes with new
+        # TopLoc datums, which IsSame sees as different), so it missed and
+        # the part was copied and meshed again. See prep_share.py.
+        self._shape_prep = prep_share.SharedPrepCache()
         self._perf_updates = 0      # viewer updates since last report
         self._perf_update_s = 0.0   # seconds spent in them
         self._face_prep_map = {}  # {uid: (analytic_shape, [(analytic_face,
@@ -3225,6 +3233,7 @@ class MainWindow(QMainWindow):
         self._viewer_update()
         _dt_total = _time.monotonic() - _t0
         _dt_repaint = _time.monotonic() - _t1
+        self._prune_shape_prep_cache()
         self._perf_report("reconcile")
         if removed or stale:
             print(f"[reconcile] {len(removed)} removed, "
@@ -3304,6 +3313,7 @@ class MainWindow(QMainWindow):
                       if u not in dm.part_dict]:
             del self._display_prep_cache[stale]
             self._prep_gate.pop(stale, None)
+        self._prune_shape_prep_cache()
         self._viewer_update()
         if len(_todo) > 10:
             print(f"[perf] redraw: {len(_todo)} part(s) in "
@@ -3683,8 +3693,23 @@ class MainWindow(QMainWindow):
                     # Prepared while the toggle was off (never went
                     # through the pathology check): prepare it again.
                     _hit = False
+                _shared = None
+                if not _hit:
+                    # 2026-12-25: another instance of the same part
+                    # definition may already be prepared and meshed.
+                    _shared = self._shared_prep_get(uid, shape, accurate)
                 if _hit:
                     shape = cached[1]
+                elif _shared is not None:
+                    self._display_prep_cache[uid] = (shape, _shared)
+                    shape = _shared
+                    if accurate:
+                        self._prep_gate[uid] = False   # checked, no convert
+                    else:
+                        _gate_off = True
+                        self._prep_gate.pop(uid, None)
+                    self._face_prep_map.pop(uid, None)
+                    _stg["shared"] = _time.monotonic() - _tm
                 else:
                     # COPY BEFORE ANY DISPLAY-PREP MUTATION (the
                     # actual fix for Doug's 2.6x STEP-save point
@@ -3877,6 +3902,9 @@ class MainWindow(QMainWindow):
                             self._mesh_warned = True
                     _stg["mesh"] = _time.monotonic() - _tm
                     self._display_prep_cache[uid] = (src_shape, shape)
+                    if not _needs_wa:   # converted shapes are not shared
+                        self._shared_prep_put(uid, src_shape, shape,
+                                              accurate)
                 _fc = self.face_colors.get(uid)
                 if _fc is not None and not _fc[0].IsSame(shape):
                     del self.face_colors[uid]   # stale: part changed
@@ -4007,6 +4035,35 @@ class MainWindow(QMainWindow):
         if update:
             self._viewer_update()
 
+    def _shared_prep_key(self, uid):
+        """The part definition (prototype label entry) uid refers to; it
+        does not change when a component is moved. None if unknown."""
+        info = dm.label_dict.get(uid)
+        return info.get("ref_entry") if info else None
+
+    def _shared_prep_get(self, uid, shape, accurate):
+        out = self._shape_prep.get(self._shared_prep_key(uid), shape,
+                                   accurate)
+        self._shared_prep_warn()
+        return out
+
+    def _shared_prep_put(self, uid, src_shape, prepared, accurate):
+        self._shape_prep.put(self._shared_prep_key(uid), src_shape,
+                             prepared, accurate)
+        self._shared_prep_warn()
+
+    def _shared_prep_warn(self):
+        err = self._shape_prep.pop_error()
+        if err and not getattr(self, "_shared_warned", False):
+            print(f"[cache] shared prepared shapes: {err} -- parts are "
+                  f"prepared one by one instead")
+            self._shared_warned = True
+
+    def _prune_shape_prep_cache(self):
+        """Forget shared shapes of part definitions that are gone."""
+        self._shape_prep.prune(
+            {i.get("ref_entry") for i in dm.label_dict.values()})
+
     def _viewer_update(self):
         """Refresh the viewer, and tally what it cost (_perf_report)."""
         import time as _time
@@ -4020,6 +4077,7 @@ class MainWindow(QMainWindow):
         """Start a new viewer-update tally (call at the start of a batch)."""
         self._perf_updates = 0
         self._perf_update_s = 0.0
+        self._shape_prep.reset_tally()
 
     def _perf_report(self, label):
         """Print, then reset, the viewer-update tally if it was notable."""
@@ -4028,6 +4086,12 @@ class MainWindow(QMainWindow):
         self._perf_update_s = 0.0
         if n >= 5 or s >= 0.5:
             print(f"[perf] {label}: {n} viewer update(s) took {s:.2f}s")
+        h, m, r = self._shape_prep.tally()
+        self._shape_prep.reset_tally()
+        if h + m >= 3 or r:
+            print(f"[cache] {label}: {h} part(s) shown from a shared "
+                  f"prepared shape (no copy, no mesh), {m} prepared from "
+                  f"scratch, {r} not shareable")
 
     def erase_shape(self, uid, update=True, retain=False):
         """Erase the part (shape) with uid. update=False leaves the
