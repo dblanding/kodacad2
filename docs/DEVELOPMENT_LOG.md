@@ -8045,3 +8045,11 @@ Doug built the American S-20 crane and took twelve unordered notes. Agreed first
 - `[cache] <label>: N part(s) shown from a shared prepared shape (no copy, no mesh), M prepared from scratch, R not shareable` is printed by the batch loops. R above 0 means the location assumption is wrong.
 - Not covered: identical parts under DIFFERENT prototype labels (flat STEP imports) and the roughly 22 ms per display object.
 
+## 2026-12-26
+
+### Model tree: new assemblies arrive collapsed; moved items keep their hidden/transparent state
+- Doug (goBILDA starter-bot, 386 MB, 1254 parts): after Move Selected Here or a drag, the arriving assembly came in fully expanded (a Mecanum wheel is 22 parts, four of them fill more than the tree's height), so each had to be collapsed by hand. Moved parts also came back shown even if they had been hidden.
+- Tree: `build_tree` used `expand_state.get(uid, True)`, so any uid not in the old tree started expanded. `tree_state.expanded_for` (plain Python, `test_tree_state.py`) now starts rows that are new to the tree collapsed, and everything inside a collapsed new row too (the descendants of a moved assembly keep their old uids, so they would otherwise keep their old expanded state). Known rows keep what the user set. On the first build of an empty tree (a file just loaded) the top-level rows stay open and everything below them is collapsed. `MainWindow.COLLAPSE_NEW_TREE_ROWS = False` restores the old behavior.
+- State: `hide_list` and `transparency_dict` are keyed by uid, and `DocModel`'s uid remap (Session 176) follows an instance by its PATH. Moving an item changes the path of the item and of everything below it, so the remap dropped their state. `DocModel.reparent_component(s)` now records `reparent_new_entries {old uid: new component entry}`. `MainWindow._reparent_snapshot` records hidden/transparent state of each mover and of everything below it as paths relative to the mover (before the move); `_reparent_restore` finds the same rows by the new entry and the same entries downward and puts the state back (after the move, before `build_tree` and `_incremental_reconcile`, so a hidden moved part is not drawn at all). Used by Move Selected Here and by the tree drag.
+- Not done: Ctrl+Z of a move does not bring the state back (the undo's own remap sees the same path change).
+

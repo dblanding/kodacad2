@@ -841,6 +841,13 @@ class DocModel:
         # Add component to target with correct local transform, by
         # LABEL (preserves ref_label's full existing name/substructure)
         new_comp = shape_tool.AddComponent(target_label, ref_label, new_local)
+        # 2026-12-26: remember which component entry the moved item became,
+        # so the caller can carry its hidden / transparent state over
+        # (see tree_state.py). A batch (reparent_components) resets this
+        # once at its start; a single move resets it here.
+        if not defer_update or not hasattr(self, 'reparent_new_entries'):
+            self.reparent_new_entries = {}
+        self.reparent_new_entries[uid] = get_label_entry(new_comp)
         part_name = self.label_dict[uid]['name']
         set_label_name(new_comp, part_name)
         # Only name the referred shape (the PROTOTYPE) if it doesn't
@@ -912,6 +919,7 @@ class DocModel:
         uids moved and the uids skipped because a label was missing
         (those return before changing anything)."""
         from OCP.XCAFDoc import XCAFDoc_DocumentTool
+        self.reparent_new_entries = {}
         moved, failed = [], []
         for uid in uids:
             if self.reparent_component(uid, new_parent_uid,

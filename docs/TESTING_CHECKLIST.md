@@ -291,6 +291,16 @@ mentions "Done"/"Nudge" buttons means those icons/controls.)
       selects like any other.
 - [ ] Load a session with some parts already hidden: the first show of one
       of them builds it (slower); hiding and showing it again is instant.
+- [ ] Tree defaults: load a session or file with nested assemblies: the
+      top-level rows are open and every assembly inside them is collapsed.
+      Move an assembly (drag, and Move Selected Here) into another one: it
+      arrives collapsed, its sub-assemblies inside it collapsed, and the
+      rows you had open or closed elsewhere are unchanged.
+- [ ] Moved items keep their state: hide a part and make another
+      transparent, hide some parts inside an assembly, then move the part,
+      the other part and the assembly (drag, and Move Selected Here). Each
+      keeps its checkbox and its transparency, in the tree and the
+      viewport, and nothing hidden flashes up while the move runs.
 - [ ] Shared prepared shapes: in a session with several visible parts,
       Move Selected Here (and a tree drag) to another assembly. The
       terminal prints a `[cache] reconcile:` line with most parts "shown

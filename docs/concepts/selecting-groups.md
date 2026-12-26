@@ -38,6 +38,12 @@ Rows already inside the target stay put, and a row whose parent
 assembly is also selected travels with that parent. The command is grayed out unless you right-click
 an assembly that has something to receive.
 
+**What stays the same.** Moved items stay hidden or transparent if they
+were, and so do the parts inside a moved assembly (dragging does the
+same). The assembly itself arrives **collapsed**, with its own
+sub-assemblies collapsed, so a big one does not fill the tree; open the
+ones you want. Rows elsewhere keep whatever you opened or closed.
+
 **Shared assemblies.** An assembly that appears more than once (the two
 L-brackets in `as1-oc-214` share one definition) is stored once, so
 taking something out of one takes it out of every instance. The status

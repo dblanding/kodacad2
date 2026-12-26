@@ -38,8 +38,9 @@ changes.
 - **Arithmetic lives in plain Python.** Modules marked "plain Python" below
   (`face_gap.py`, `position_math.py`, `array_math.py`, `trace_math.py`,
   `xform2d.py`, `help_topics.py`, `move_plan.py`, `ais_retain.py`,
-  `prep_share.py`) import neither Qt nor OCP, so they can be checked
-  without the application (for example `python3 test_face_gap.py`).
+  `prep_share.py`, `tree_state.py`) import neither Qt nor OCP, so they can
+  be checked without the application (for example
+  `python3 test_face_gap.py`).
 - **One place for each text.** The Help topics in `docs/help/` are shown by
   the Help window and by typing `?` in the line edit; the file is the only
   copy of the text.
@@ -92,6 +93,7 @@ kodacad2/
   move_plan.py        decides what "Move Selected Here" moves (plain Python)
   ais_retain.py       keeps hidden parts' display objects (plain Python)
   prep_share.py       one meshed shape shared by a part's instances (plain Python)
+  tree_state.py       tree expansion defaults; state kept across a move (plain Python)
   stepanalyzer.py     prints a STEP file's assembly structure as an outline
   main.py             a placeholder stub; the real entry point is kodacad.py
   OCCUtils/           OCC geometry utilities (ported from PythonOCC)
@@ -104,6 +106,7 @@ kodacad2/
   test_move_plan.py   offline test of move_plan.py
   test_ais_retain.py  offline test of ais_retain.py
   test_prep_share.py  offline test of prep_share.py
+  test_tree_state.py  offline test of tree_state.py
   test_help_topics.py offline checks for help_topics.py
   minimal_repro.py    headless repro of an old save/reload bug
   boolean-sanity-check.py  patch script that added the volume check to

@@ -53,6 +53,7 @@ import rpnCalculator
 import move_plan
 import ais_retain
 import prep_share
+import tree_state
 from docmodel import DocModel, undo_transaction
 from version import APP_VERSION
 
@@ -255,9 +256,17 @@ class TreeView(QTreeWidget):
                 if new_parent_uid in dm.label_dict:
                     try:
                         old_uids = set(dm.part_dict.keys())
+                        _mw = self.parent()
+                        while (_mw is not None
+                               and not hasattr(_mw, "ais_shape_dict")):
+                            _mw = _mw.parent()
+                        _state = (_mw._reparent_snapshot([drag_uid])
+                                  if _mw is not None else None)
                         with undo_transaction(dm):
                             moved = dm.reparent_component(drag_uid,
                                                           new_parent_uid)
+                        if _mw is not None and _state:
+                            _mw._reparent_restore(_state)
                         # Session 101 (Doug's own report: each reparent
                         # made the app unresponsive for minutes, and
                         # the timing summary never appeared at all).
@@ -875,6 +884,11 @@ class MainWindow(QMainWindow):
     #
     #############################################
 
+    # 2026-12-26: rows that are new to the tree (moved in, or just loaded)
+    # start collapsed, with everything inside them; see tree_state.py.
+    # False restores the old "new rows start expanded".
+    COLLAPSE_NEW_TREE_ROWS = True
+
     def build_tree(self):
         """Build new tree view from dm.label_dict.
 
@@ -911,6 +925,8 @@ class MainWindow(QMainWindow):
         self.clearTree()
         self.assy_list = []
         parent_item_dict = {}  # {uid: tree view item}
+        _first_build = not expand_state    # old tree was empty
+        _forced_collapsed = set()          # see tree_state.expanded_for
         for uid, dic in dm.label_dict.items():
             # dic: {keys: 'entry', 'name', 'parent_uid', 'ref_entry'}
             entry = dic["entry"]
@@ -956,7 +972,10 @@ class MainWindow(QMainWindow):
                 item.setCheckState(0, Qt.CheckState.Unchecked)
             else:
                 item.setCheckState(0, Qt.CheckState.Checked)
-            item.setExpanded(expand_state.get(uid, True))
+            item.setExpanded(tree_state.expanded_for(
+                uid, parent_uid, parent_item is self.assy_root,
+                expand_state, _forced_collapsed, _first_build,
+                self.COLLAPSE_NEW_TREE_ROWS))
             parent_item_dict[uid] = item
             # build assy_list
             if dic["is_assy"]:
@@ -1461,11 +1480,13 @@ class MainWindow(QMainWindow):
             return
         target_name = dm.label_dict[plan.target_uid].get("name", "?")
         old_uids = set(dm.part_dict.keys())
+        _state = self._reparent_snapshot(plan.movers)
         QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
         try:
             with undo_transaction(dm):
                 moved, failed = dm.reparent_components(
                     plan.movers, plan.target_uid)
+            self._reparent_restore(_state)
             self.build_tree()
             self._incremental_reconcile(old_uids)
         except Exception as e:
@@ -1612,6 +1633,26 @@ class MainWindow(QMainWindow):
         else:
             print(f"'{name}' cannot be deleted.")
         self.itemClicked = None
+
+    def _reparent_snapshot(self, movers):
+        """Hidden / transparent state of the items about to be moved and
+        of everything below them (call BEFORE the move)."""
+        return tree_state.snapshot(dm.label_dict, movers, self.hide_list,
+                                   self.transparency_dict)
+
+    def _reparent_restore(self, records):
+        """Give the moved items the state recorded by _reparent_snapshot
+        (call AFTER the move, before the tree is rebuilt and the viewer
+        reconciled). A move changes an item's instance path, so the uid
+        remap in _on_uid_remap has dropped that state by now."""
+        if not records:
+            return
+        hidden, transp = tree_state.restore(
+            dm.label_dict, getattr(dm, "reparent_new_entries", {}), records)
+        for u in hidden:
+            if u not in self.hide_list:
+                self.hide_list.append(u)
+        self.transparency_dict.update(transp)
 
     def _on_uid_remap(self, mapping):
         """DocModel.parse_doc() renumbered some uids: carry the hidden
