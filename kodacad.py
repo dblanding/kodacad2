@@ -101,7 +101,7 @@ TOL = 1e-7  # Linear Tolerance
 ATOL = TOL  # Angular Tolerance
 print("TOLERANCE = ", TOL)
 # DEFAULT_COLOR = Quantity_ColorRGBA(0.6, 0.6, 0.4, 1.0)
-DEFAULT_COLOR = Quantity_Color(0.6, 0.6, 0.4, Quantity_TypeOfColor.Quantity_TOC_RGB)
+DEFAULT_COLOR = docmodel.DEFAULT_PART_COLOR   # one definition, in docmodel
 
 
 #############################################

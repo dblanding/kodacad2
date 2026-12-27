@@ -291,6 +291,14 @@ mentions "Done"/"Nudge" buttons means those icons/controls.)
       selects like any other.
 - [ ] Load a session with some parts already hidden: the first show of one
       of them builds it (slower); hiding and showing it again is instant.
+- [ ] Concentric Constr Circle: pick the circle, then type a radial
+      offset at once, without clicking in the line edit first.
+- [ ] Empty part color: Create Empty Part, make a workplane with a
+      profile, save, reload, then Pull the profile into the part: it has
+      the usual new-part color (olive), not gray.
+- [ ] Loading box: open a STEP file (also a big one, and several times in
+      a row): the "Loading <file> ..." box always shows its text and bar
+      while the file is read.
 - [ ] Tree defaults: load a session or file with nested assemblies: the
       top-level rows are open and every assembly inside them is collapsed.
       Move an assembly (drag, and Move Selected Here) into another one: it

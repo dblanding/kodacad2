@@ -303,6 +303,27 @@ def _transfer_color(src_label, dst_label, shape_tool, color_tool):
           f"transferred: {n_sub}")
 
 
+# The color every new part is created with (kodacad.DEFAULT_COLOR is this).
+from OCP.Quantity import Quantity_TypeOfColor as _QTypeOfColor
+DEFAULT_PART_COLOR = Quantity_Color(0.6, 0.6, 0.4,
+                                    _QTypeOfColor.Quantity_TOC_RGB)
+
+
+def _is_empty_part_shape(shape):
+    """True for a part with no geometry yet (a null shape, or a compound
+    with nothing in it): what "Create Empty Part" makes."""
+    try:
+        from OCP.TopAbs import TopAbs_COMPOUND
+        from OCP.TopoDS import TopoDS_Iterator
+        if shape is None or shape.IsNull():
+            return True
+        if shape.ShapeType() != TopAbs_COMPOUND:
+            return False
+        return not TopoDS_Iterator(shape).More()
+    except Exception:
+        return False
+
+
 def get_part_display_color(color_tool, shape_tool, ref_label, ref_shape):
     """Single display color for a part, with the full fallback chain:
     top-level Surf (parse_doc's original read), then top-level Gen,
@@ -339,6 +360,14 @@ def get_part_display_color(color_tool, shape_tool, ref_label, ref_shape):
                 return color
     except Exception:
         pass
+    # 2026-12-26 (Doug): an EMPTY part loses its color in a save/reload
+    # (there is no geometry for the STEP file to attach it to). It used
+    # to come back neutral gray, and Pulling a profile into it then
+    # stored that gray as the new part's real color -- a "colorless"
+    # part. An empty part has nothing to show, so give it the color
+    # every new part gets.
+    if _is_empty_part_shape(ref_shape):
+        return DEFAULT_PART_COLOR
     # Nothing found anywhere -- confirmed possible with real vendor
     # files (Session 53: raw-text scan showed ZERO color entities;
     # Onshape/Creo displayed them colored only via their own app-side
@@ -2822,6 +2851,33 @@ def save_step_doc(doc):
     assert status == IFSelect_RetDone
 
 
+def _wait_until_painted(widget, timeout_ms=1500):
+    """Pump events until `widget` is really on screen and has painted.
+
+    show() only asks the window system for a window; on X11 it arrives
+    (and the first paint is requested) some milliseconds later. A fixed
+    number of processEvents() calls sometimes came too early, so the
+    blocking STEP read started while the box was still blank (Doug,
+    2026-12-26). Wait for the window to be exposed (with a time limit),
+    then let the paint that follows the expose event happen.
+    """
+    from PySide6.QtWidgets import QApplication
+    from PySide6.QtCore import QElapsedTimer, QThread
+    clock = QElapsedTimer()
+    clock.start()
+    while clock.elapsed() < timeout_ms:
+        QApplication.processEvents()
+        handle = widget.windowHandle()
+        if handle is not None and handle.isExposed():
+            break
+        QThread.msleep(5)
+    for _ in range(10):
+        QApplication.processEvents()
+        QThread.msleep(5)
+    widget.repaint()
+    QApplication.processEvents()
+
+
 def _load_step(f_path=None):
     """Allow user to select step file to load, return step_file_name, doc, app
     (Session 150: pass f_path to skip the file dialog -- used when
@@ -2861,13 +2917,11 @@ def _load_step(f_path=None):
     busy.setMinimumDuration(0)
     busy.setWindowTitle("KodaCAD")
     busy.show()
-    # One processEvents pass wasn't enough to paint the label before
-    # the blocking read (Doug saw a blank dialog, Session 58 cont'd)
-    # -- pump a few times and force a repaint.
-    for _ in range(5):
-        QApplication.processEvents()
-    busy.repaint()
-    QApplication.processEvents()
+    # A fixed number of processEvents() passes was not always enough to
+    # get the label painted before the blocking read (Doug saw a blank
+    # box, Session 58 and again 2026-12-26): wait until the box is
+    # really on screen.
+    _wait_until_painted(busy)
     try:
         doc, app = create_doc()
         step_reader = STEPCAFControl_Reader()

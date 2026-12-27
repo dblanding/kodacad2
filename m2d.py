@@ -1590,6 +1590,11 @@ class M2D:
                     self.win.statusBar().showMessage(
                         "Enter relative radius or specify point on "
                         "new circle")
+                    # the click that picked the circle gave the focus to
+                    # the viewport; hand it back so the radial offset
+                    # can be typed at once (2026-12-26, Doug; same as
+                    # clineParaC)
+                    self.win.lineEdit.setFocus()
             return
         pc, r0 = self._ccc_circ
         r = None
