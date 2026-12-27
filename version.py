@@ -1,5 +1,38 @@
 """Single source of truth for the KodaCAD application version.
 
+2.8.0 -- 2026-12-26
+* Big STEP files are now usable. Models of 300-400 MB and 1000+ parts
+  load in a few minutes (an 82 MB, 972-part model loads about as fast as
+  in FreeCAD), hiding or showing a thousand parts takes a few hundredths
+  of a second, and moving parts between assemblies no longer meshes them
+  again. How: a coarser display
+  mesh (fine detail is still in the model; docs/help/huge-files.md), hidden
+  parts keep their display objects, viewer updates are batched, and every
+  copy of a part shares one prepared shape. Utility -> Accurate Picking
+  (off by default; slower on big files) and Utility -> Refine Picking of
+  Visible Parts are the safety valve for the rare cylinder that picks
+  wrong.
+* Re-organizing a big model: right-click an assembly -> Move Selected
+  Here moves the rows you selected into it (anywhere in the tree, one Undo
+  step; docs/concepts/selecting-groups.md). Assemblies new to the tree
+  now arrive collapsed, with everything inside them collapsed, and moved
+  items keep their hidden / transparent state.
+* Help window (Help menu, ? in the line edit, What's This?) with one short
+  topic per tool; the Pull, Boolean, Position and Color Faces ? windows
+  read the same topics. New concept pages (units, positions and frames,
+  the active part, workplanes, undo/redo, booleans and guard rails,
+  selecting groups, colors, parts and instances), docs/INDEX.md,
+  docs/ARCHITECTURE.md with a code map that tools/check_docs.py checks, a
+  README cut down to a pitch with an annotated screenshot, tutorials
+  reordered to introduce one concept at a time, and a roof valley
+  tutorial.
+* Fixed: Concentric Constr Circle takes the typed offset right after the
+  circle is picked. A part made by Pulling into an empty part that had
+  been saved and reloaded was gray ("colorless"); it now gets the usual
+  new-part color. The "Loading <file> ..." box is no longer sometimes
+  blank. Move Face -> Align to face starts with the face orange. The
+  highlight in the 2D Translate and Rotate tools is no longer pale.
+
 2.7.0 -- 2026-12-03
 * Move Face: To Face. Tick To Face, pick the face to move, press Pick and
   pick the face it should meet, on the same part or any other (even one
@@ -195,4 +228,4 @@ save/reload analytic-selection pick fix, naming round-trips, STEP
 header customization.
 """
 
-APP_VERSION = "2.7.0"
+APP_VERSION = "2.8.0"

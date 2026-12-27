@@ -8059,3 +8059,9 @@ Doug built the American S-20 crane and took twelve unordered notes. Agreed first
 - **Concentric Constr Circle**: the click that picks the existing circle gives the keyboard focus to the viewport, so the radial offset could not be typed until the line edit was clicked. `cccircC` now hands the focus back to the line edit once the circle is picked (the same fix `clineParaC` has).
 - **Colorless part**: Create Empty Part, make a workplane with a profile, save, reload, Pull the profile. An empty part has no geometry for the STEP file to attach a color to, so it came back with no color information, `get_part_display_color` fell back to its neutral gray (0.72), and Pull's `replace_shape` stored that gray as the new part's real color. An empty part (null shape or empty compound) now gets `docmodel.DEFAULT_PART_COLOR` (0.6, 0.6, 0.4) in that fallback; `kodacad.DEFAULT_COLOR` is now that one definition. Parts that are not empty and have no color keep the gray. Cause is inferred from the code, not observed with a live session.
 - **Blank "Loading..." box**: `_load_step` pumped events a fixed five times after `show()`, which is sometimes before the window system has mapped and painted the box, so the blocking STEP read started with a blank box. `_wait_until_painted` now pumps events until the window is exposed (up to 1.5 s) and then lets the paint that follows happen.
+
+## 2026-12-26 (evening)
+
+### Version 2.8.0
+- `APP_VERSION`, `pyproject.toml` and `uv.lock` now say 2.8.0; `version.py` has the 2.8.0 entry (huge-file performance, Move Selected Here and the tree changes, the Help window and docs reorganization, and the fixes since 2.7.0). The UI screenshot (imgs/kodacad-ui-annotated.png) is retaken for 2.8.0 next, so its title bar matches.
+
