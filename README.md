@@ -1,43 +1,18 @@
 # KodaCAD 2
 
-Designed for users who want to assemble, modify, and create 3D
-mechanical parts and assemblies using a scriptable, open-source
-toolchain -- with no commercial dependencies and no Conda environment.
-If you know CoCreate or Creo, the assembly workflow will feel familiar.
+**History-free 3D direct-modeling CAD for Linux, Windows, and macOS.**
 
-## A 3D CAD application
+Inspired by HP's dynamic modeling lineage (ME-30 → SolidDesigner → CoCreate), KodaCAD lets you create mechanical parts, build assemblies, and edit imported STEP files directly—without managing a fragile parametric feature tree. Built entirely on open-source Python tools (`OCP`, `PySide6`, and `uv`), it runs natively wherever Python runs.
 
-* Based on the original [KodaCAD](https://github.com/dblanding/kodacad)
-* Built on OCP (Python bindings for OpenCascade's
-    [OCCT](https://www.opencascade.com/)) -- see
-    [Parts, instances and the document model](docs/concepts/parts-and-instances.md)
-    for what that buys you
-* Patterned after HP's dynamic modeling lineage (ME-30 → SolidDesigner)
-* Part creation workflow: workplane → sketch → **Pull** (add or remove
-  material, straight or around an axis) → modify
-* Intended to meet the basic requirements in a typical CAD workflow:
-    * Start a new session or load a previous one (saved as a `.kcad`
-      file: the STEP model plus your workplanes)
-    * Import components in STEP format
-    * Position them within an assembly structure
-    * Repeat a part without copying it: a part is stored once and placed
-      many times, so a change to the part shows in every placement
-    * Create simple mounting plates & brackets
-    * Loft a solid -- or a hollow section -- through a set of
-      workplanes, combine parts with **Boolean** (Fuse / Subtract), and
-      make linear or angular **arrays** of parts and assemblies
-    * Modify parts directly, even ones you didn't build: remove
-      features (**Defeaturing**) and push or pull faces (**Move Face**)
-      with a live preview
-    * Align one face to another -- parallel, coaxial or even tilted,
-      on the same part or a different one -- with **Move Face → To
-      Face**, again with no feature history
-    * Select, recolor, move and delete whole groups of parts with a box
-    * Animate a mechanism (Geneva drive, four-bar linkage, a crane lift)
-      with a slider, trace the path of a point, and export the motion as
-      an mp4 video
-    * Save session as `.kcad`, export the 3D model as plain STEP, or save
-      any one assembly or part as its own STEP file, placed at the origin
+## Core Capabilities
+
+* **Direct Part Creation:** Sketch on disposable workplanes and use **Pull** (extrude or revolve) to add or remove solid material.
+* **History-Free STEP Editing:** Import third-party STEP geometry and modify it natively without rebuilding a recipe.
+* **Live Push/Pull & Alignment:** Use **Move Face** with real-time previews, or snap planar and cylindrical faces together—even at tilted angles—with **Move Face → To Face**.
+* **Smart Feature Removal:** Strip away unwanted holes, pockets, or blends with **Defeaturing**, automatically healing surrounding surfaces.
+* **Lightweight Assemblies:** Build top-down assemblies, create linear or polar arrays, and reuse shared part instances that update everywhere when modified.
+* **Mechanism Motion:** Animate linkages and export movement studies to `.mp4` (via `ffmpeg`).
+* **Open File Formats:** Save sessions as `.kcad` (STEP geometry plus workplanes) or export standalone STEP files.
 
 ![KodaCAD UI](imgs/kodacad-ui-annotated.png)
 
@@ -56,80 +31,19 @@ If you know CoCreate or Creo, the assembly workflow will feel familiar.
 13. **Units.** Switches display and typing units (mm, in, ft, m). The model itself is always stored in mm.
 14. **Pen.** The current color for painting parts; "none" until you take one.
 
-## Dynamic modeling: change the part, not the history
+## Quickstart & Installation
 
-A STEP file arrives with no feature tree. KodaCAD lets you edit it
-directly, the way the HP/CoCreate lineage did:
+KodaCAD runs on **Linux, Windows, and macOS** using `uv`—no Conda environment or commercial CAD kernel required.
 
-* **Move Face** -- pick a face (or a box of faces), type a distance, and
-  watch a live ghost of the result before you commit. A positive
-  distance adds material (thickens a wall, narrows a slot); a negative
-  one removes it (opens a hole up for a clearance fit). Faces that must
-  move with the one you picked show in yellow, and heavy green or
-  magenta lines mark exactly what changes.
-* **Move Face → To Face** -- the direct-modeling "make this face line
-  up with that one". Tick *To Face*, click the face to move, press
-  **Pick** and click the face it should meet, on the same part or any
-  other (even one that has been moved or rotated). If the two are
-  parallel planes, or coaxial cylinders, KodaCAD works out the
-  distance for you. If the target plane is **tilted**, the face is
-  swung about the line where the two planes meet until it lies exactly
-  in the target, and its neighbours are extended or trimmed to follow,
-  all with the same live preview. It is a one-time move, not a
-  constraint, and it keeps the part's topology: faces move, none
-  appears or disappears. See
-  [Aligning one face to another](docs/concepts/aligning-faces.md) for
-  how it works and what it will not do.
-* **Defeaturing** -- remove a hole, a pocket, a blend or a whole
-  isolated feature, and the surrounding faces heal over the gap.
-* **They work together.** When OpenCascade cannot build an offset, Move
-  Face marks the faces that stand in its way in red and tells you what
-  to remove first; Defeaturing takes them out, and the move goes
-  through.
+1. Install [uv](https://astral.sh "uv installation guide") if you do not already have it.
+2. Clone the repository and launch:
 
-Try it on a real bracket in the
-[Moving Faces tutorial](tutorials/move-face/README.md), and see
-[Defeaturing a Part](tutorials/defeaturing/README.md) for the other half.
-
----
-
-## Installation
-
-KodaCAD uses [uv](https://github.com/astral-sh/uv) for dependency
-management. No Conda required.
-
-
-* [Install uv](https://docs.astral.sh/uv/getting-started/installation) if you don't have it
-
-* Clone this repo
-```
-git clone https://github.com/dblanding/kodacad2
+```bash
+git clone https://github.com
 cd kodacad2
+uv run kodacad.py
 ```
-
-* Run directly -- uv handles all dependencies automatically
-`uv run kodacad.py`
-
-
-Dependencies (managed automatically by uv):
-- `ocp` -- OCCT Python bindings
-- `pyside6` -- Qt6 Python bindings
-- `build123d` -- geometry helpers used by the viewport and the Position
-  dialog
-
-Optional: **`ffmpeg`** on your PATH, needed only by *Export video...* in
-Animate Mechanism (on Ubuntu: `sudo apt install ffmpeg`). Everything
-else works without it.
-
-### If KodaCAD crashes
-
-A crash closes the terminal along with the program, so KodaCAD also
-writes crash information to **`kodacad-crash.log`** next to
-`kodacad.py` (a start-up line each run; the last block before the next
-start-up line is the crash). If you report a crash, send that file.
-It is ignored by git and can be deleted at any time.
-
----
+All Python dependencies (ocp, pyside6, and build123d) are resolved and installed automatically on first run. (Optional: install ffmpeg on your system PATH if you want to export mechanism animations as .mp4 videos.)
 
 ## How to use KodaCAD
 
