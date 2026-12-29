@@ -31,6 +31,15 @@ Inspired by HP's dynamic modeling lineage (ME-30 → SolidDesigner → CoCreate)
 13. **Units.** Switches display and typing units (mm, in, ft, m). The model itself is always stored in mm.
 14. **Pen.** The current color for painting parts; "none" until you take one.
 
+## Showcase: Linn Cove Viaduct Construction Model
+
+To stress-test KodaCAD's assembly, lofting, and mechanism animation tools, I modeled the American S-20 stiff-leg crane lifting and placing Segment 65 of the curved [Linn Cove Viaduct](https://github.com/dblanding/Linn-Cove-Viaduct).
+
+![Redesigned Crane on Lofted Viaduct](https://githubusercontent.com)
+
+https://github.com
+
+
 ## Quickstart & Installation
 
 KodaCAD runs on **Linux, Windows, and macOS** using `uv`—no Conda environment or commercial CAD kernel required.
