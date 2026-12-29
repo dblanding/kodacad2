@@ -35,9 +35,6 @@ Inspired by HP's dynamic modeling lineage (ME-30 → SolidDesigner → CoCreate)
 
 To stress-test KodaCAD's assembly, lofting, and mechanism animation tools, I modeled the American S-20 stiff-leg crane lifting and placing Segment 65 of the curved [Linn Cove Viaduct](https://github.com/dblanding/Linn-Cove-Viaduct).
 
-![Redesigned Crane on Lofted Viaduct](https://githubusercontent.com)
-
-https://github.com
 
 
 ## Quickstart & Installation
