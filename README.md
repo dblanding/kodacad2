@@ -37,6 +37,10 @@ To stress-test KodaCAD's assembly, lofting, and mechanism animation tools, I mod
 
 
 
+https://github.com/user-attachments/assets/b1d70dd2-c8dc-4759-b88a-180c9636b7af
+
+
+
 ## Quickstart & Installation
 
 KodaCAD runs on **Linux, Windows, and macOS** using `uv`—no Conda environment or commercial CAD kernel required.
