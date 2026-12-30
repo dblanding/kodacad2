@@ -49,7 +49,7 @@ KodaCAD runs on **Linux, Windows, and macOS** using `uv`—no Conda environment 
 2. Clone the repository and launch:
 
 ```bash
-git clone https://github.com
+git clone git@github.com:dblanding/kodacad2.git
 cd kodacad2
 uv run kodacad.py
 ```
