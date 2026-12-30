@@ -8065,3 +8065,8 @@ Doug built the American S-20 crane and took twelve unordered notes. Agreed first
 ### Version 2.8.0
 - `APP_VERSION`, `pyproject.toml` and `uv.lock` now say 2.8.0; `version.py` has the 2.8.0 entry (huge-file performance, Move Selected Here and the tree changes, the Help window and docs reorganization, and the fixes since 2.7.0). The UI screenshot (imgs/kodacad-ui-annotated.png) is retaken for 2.8.0 next, so its title bar matches.
 
+## 2026-12-30
+
+### Crash-log advice moved from the README to a Help topic
+- The README's "If KodaCAD crashes" section was removed (it read as a warning to new users). The advice now lives in one place, the Help topic `docs/help/if-something-goes-wrong.md` ("If something goes wrong: what to send", group General): where `kodacad-crash.log` is, how to read it, and what to attach to an Issue. The README's Feedback section and `docs/INDEX.md` link to it.
+

@@ -19,6 +19,7 @@ KodaCAD explains itself, from the menu bar:
   same text. In the Help window and the **?** windows, Ctrl+ and Ctrl-
   zoom the text, and a link to a longer explanation opens right there with
   a Back button.
+- If something goes wrong: [what to send with a report](help/if-something-goes-wrong.md) (the crash log).
 
 The topics are short recipes. For how an idea works, see the pages below;
 for step-by-step practice, see the tutorials.

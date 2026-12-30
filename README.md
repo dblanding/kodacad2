@@ -69,5 +69,5 @@ The code map, the document model and the design notes are in
 
 ## Feedback Welcome
 
-KodaCAD is an active solo project. If you try it out—especially on real-world STEP files or assembly workflows—please open an Issue to share what worked, what felt awkward, or where an operation failed.
+KodaCAD is an active solo project. If you try it out—especially on real-world STEP files or assembly workflows—please open an Issue to share what worked, what felt awkward, or where an operation failed. If KodaCAD stops unexpectedly, [here is what to send](docs/help/if-something-goes-wrong.md).
 
