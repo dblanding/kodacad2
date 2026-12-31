@@ -9,6 +9,8 @@ the active one.
 2. **Select a second face**. Its normal sets the workplane's **U**
    direction (the horizontal axis of the sketch). Pick a face that is
    perpendicular to the first, such as the adjacent side of a block.
+   If it is parallel to the first (or is the same face), KodaCAD
+   says so in the status bar and waits for another face.
 
 The workplane starts with the size of the face and can be positioned
 afterwards. The tool ends by itself when the workplane is made.

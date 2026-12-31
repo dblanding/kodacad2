@@ -8080,3 +8080,12 @@ Doug built the American S-20 crane and took twelve unordered notes. Agreed first
 - Left in logical pixels on purpose: the spin ring and the drag-versus-click threshold (both pure Qt geometry).
 - Not testable offline: the OCCT side. Checked by `QT_SCALE_FACTOR=2`, `1.5`, `1` (new section in `docs/TESTING_CHECKLIST.md`).
 
+## 2026-12-31 (later)
+
+### Two parallel faces for a workplane: a status-bar message, not a traceback
+
+- A new user (Analysis Situs forum, Windows) picked the same face twice for Workplane > On face and the terminal filled with a traceback (`gp_Dir::CrossCross() - result vector has zero norm`). Reproduced here with the same face twice and with a face and its opposite: the +W and +U directions are parallel, so `gp_Ax3` cannot be built.
+- That is a user mistake, not a bug, so it should not look like one. `_faces_parallel()` in `kodacad.py` compares the two normals (`gp_Dir.IsParallel`, 1e-6 rad). When they are parallel, `wpOnFaceC` and `wpByPtDirC` drop the second face, keep the first (and the point), and show "That face is parallel to the first one ..." in the status bar. If the check itself fails it answers False, so a genuinely novel error still prints its traceback. The terminal is kept for real and novel problems.
+- Removed the start-up `print("TOLERANCE = ", TOL)`.
+- Help topics for both tools say what happens; new checklist section.
+

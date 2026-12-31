@@ -99,7 +99,6 @@ logger.setLevel(logging.DEBUG)  # set to DEBUG | INFO | ERROR
 
 TOL = 1e-7  # Linear Tolerance
 ATOL = TOL  # Angular Tolerance
-print("TOLERANCE = ", TOL)
 # DEFAULT_COLOR = Quantity_ColorRGBA(0.6, 0.6, 0.4, 1.0)
 DEFAULT_COLOR = docmodel.DEFAULT_PART_COLOR   # one definition, in docmodel
 
@@ -326,6 +325,11 @@ def wpByPtDirC(shapeList, *args):
         win.statusBar().showMessage(
             "Click another face to set the +U direction.")
     elif len(win.faceStack) == 2:
+        if _faces_parallel(win.faceStack[0], win.faceStack[1]):
+            # 2026-12-31: keep point and first face, ask again
+            win.faceStack.pop()
+            win.statusBar().showMessage(NOT_PARALLEL_MSG)
+            return
         wpByPtDir()
 
 
@@ -392,6 +396,23 @@ def position_selected_wp():
     win._wp_position_dialog = dlg  # keep a reference so it isn't garbage collected
 
 
+def _faces_parallel(face1, face2):
+    """True if the two faces' normals are parallel (same or opposite
+    direction, which includes picking the same face twice). A
+    workplane can't be built from such a pair: OCCT raises
+    gp_Dir::CrossCross() 'zero norm'. False if it can't tell, so a
+    genuinely novel failure still shows its traceback."""
+    try:
+        return face_normal(face1).IsParallel(face_normal(face2), 1e-6)
+    except Exception:
+        return False
+
+
+NOT_PARALLEL_MSG = (
+    "That face is parallel to the first one (or is the same face). "
+    "Pick a face at an angle to it, such as an adjacent side.")
+
+
 def wpOnFace(*args):
     """ First face defines plane of wp. Second face defines uDir."""
 
@@ -429,6 +450,11 @@ def wpOnFaceC(shapeList, *args):
         statusText = "Select face for workplane U direction."
         win.statusBar().showMessage(statusText)
     elif len(win.faceStack) == 2:
+        if _faces_parallel(win.faceStack[0], win.faceStack[1]):
+            # 2026-12-31: keep the first face, ask for another
+            win.faceStack.pop()
+            win.statusBar().showMessage(NOT_PARALLEL_MSG)
+            return
         wpOnFace()
 
 

@@ -7,7 +7,8 @@ workplane becomes the active one.
    workplane. It becomes the workplane's **origin**.
 2. Click a **face**: its normal becomes **+W**, the workplane's normal.
 3. Click another **face**: its normal becomes **+U**, the horizontal axis
-   of the sketch.
+   of the sketch. A face parallel to the first (or the same face) is
+   refused with a message; click another.
 
 Unlike *On face*, the origin does not have to lie on the first face, so the
 workplane can sit away from the part it was aimed with. The tool ends by

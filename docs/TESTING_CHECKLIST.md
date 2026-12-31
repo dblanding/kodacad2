@@ -640,3 +640,13 @@ cursor. Linux at 100% never shows it, so test with a forced scale:
 - Wheel zoom centres on the cursor. View cube corners and faces respond.
 - Position > Dynamic: the gizmo arrows grab where the cursor is.
 - No black region; the view fills the window.
+
+## Workplane from two faces (2026-12-31)
+
+- Workplane -> On face: click a face, then the SAME face again; then a face
+  parallel to it (the opposite side of a block). Each time the status bar
+  asks for a face at an angle, the terminal stays quiet, and the first face
+  is kept. Then click an adjacent face: the workplane is made.
+- Workplane -> Point & Direction: click a point, a face, then the same face
+  (or the opposite one): same message; an adjacent face then works.
+- Nothing prints "TOLERANCE" at start-up.
