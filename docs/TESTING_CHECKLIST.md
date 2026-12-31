@@ -623,3 +623,20 @@ DEVELOPMENT_LOG Session 60.
   display in all three viewers (tree shows the _1-suffixed
   occurrence; exported root carries the base name).
 - Redo shortcut: BOTH Ctrl+Y and Ctrl+Shift+Z must trigger redo.
+
+## Scaled displays (2026-12-31)
+
+Qt mouse positions are logical pixels; OCCT counts device pixels. A 4K
+monitor at 150% or 200% showed the highlighted face offset from the
+cursor. Linux at 100% never shows it, so test with a forced scale:
+
+- Start with `QT_SCALE_FACTOR=2 uv run python kodacad.py`, again with
+  `QT_SCALE_FACTOR=1.5`, and once with `QT_SCALE_FACTOR=1`.
+- Hover over a part: the face under the cursor (and only that face) lights.
+- Click a face, an edge and a vertex in a face-pick tool (Workplane > On
+  face, fillet): the one under the cursor is picked.
+- 2D: the snap marker sits on the nearest catch point, about 12 logical
+  pixels from the cursor, and a click lands on it.
+- Wheel zoom centres on the cursor. View cube corners and faces respond.
+- Position > Dynamic: the gizmo arrows grab where the cursor is.
+- No black region; the view fills the window.

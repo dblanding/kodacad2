@@ -357,8 +357,10 @@ class KodaViewport(QWidget):
         # in this sandbox to run this end-to-end before Doug's own
         # test.
         try:
-            from snap_engine import SNAP_PIXELS
-            context.SetPixelTolerance(SNAP_PIXELS)
+            import snap_engine
+            snap_engine.set_device_pixel_ratio(
+                self.devicePixelRatioF())
+            context.SetPixelTolerance(snap_engine.SNAP_PIXELS)
         except Exception as pte:
             print(f"[koda_viewport] could not set 3D pixel "
                  f"tolerance to match 2D catch radius ({pte}) -- "
@@ -465,6 +467,22 @@ class KodaViewport(QWidget):
             except Exception as e:
                 print(f"paintEvent Redraw error: {e}")
 
+    def _sync_pixel_ratio(self):
+        """Re-read the device pixel ratio; refresh the catch radius
+        (2D snap and 3D pick) when it changed."""
+        try:
+            import snap_engine
+            dpr = self.devicePixelRatioF()
+            if dpr == getattr(self, "_synced_dpr", None):
+                return
+            self._synced_dpr = dpr
+            snap_engine.set_device_pixel_ratio(dpr)
+            if self.context is not None:
+                self.context.SetPixelTolerance(
+                    snap_engine.SNAP_PIXELS)
+        except Exception as e:
+            print(f"[hidpi] could not sync pixel ratio: {e}")
+
     def resizeEvent(self, event):
         super().resizeEvent(event)
         if self._occt_window is not None and self.view is not None:
@@ -473,6 +491,7 @@ class KodaViewport(QWidget):
                 self._occt_window.SetSize(int(self.width() * _dpr),
                                           int(self.height() * _dpr))
                 self.view.MustBeResized()
+                self._sync_pixel_ratio()
                 self.update()
             except Exception as e:
                 print(f"resizeEvent error: {e}")
@@ -849,8 +868,15 @@ class KodaViewport(QWidget):
         if qt_buttons & Qt.MouseButton.MiddleButton: result |= 16384
         return result
 
+    def _dev_xy(self, x, y):
+        """Qt logical pixels -> OCCT device pixels (2026-12-31:
+        on a scaled display the two differ)."""
+        import hidpi
+        return hidpi.to_device(x, y, self.devicePixelRatioF())
+
     def _vec2i(self, pos):
-        return Graphic3d_Vec2i(int(pos.x()), int(pos.y()))
+        x, y = self._dev_xy(pos.x(), pos.y())
+        return Graphic3d_Vec2i(x, y)
 
     def _flush(self):
         if self._occt_window is None or self.view is None:
@@ -872,7 +898,8 @@ class KodaViewport(QWidget):
         # between the gizmo and AIS_ViewController's rotate instead of
         # between our own click-to-fit and OCCT's built-in zoom.
         if event.button() == Qt.MouseButton.LeftButton and self._manipulator is not None:
-            x, y = int(event.position().x()), int(event.position().y())
+            x, y = self._dev_xy(event.position().x(),
+                                event.position().y())
             try:
                 self.context.MoveTo(x, y, self.view, True)
                 is_manip = self._manipulator.HasActiveMode()
@@ -997,7 +1024,8 @@ class KodaViewport(QWidget):
             # mid-sweep (Session 63)
             for cb in list(self._move_callbacks):
                 try:
-                    cb(event.position().x(), event.position().y())
+                    cb(*self._dev_xy(event.position().x(),
+                                     event.position().y()))
                 except Exception:
                     pass
 
@@ -1011,7 +1039,8 @@ class KodaViewport(QWidget):
             return
 
         if self._manip_dragging and self._manipulator is not None:
-            x, y = int(event.position().x()), int(event.position().y())
+            x, y = self._dev_xy(event.position().x(),
+                                event.position().y())
             try:
                 self._manipulator.Transform(x, y, self.view)
 
@@ -1144,7 +1173,8 @@ class KodaViewport(QWidget):
                 if self._drag_distance < self._drag_threshold:
                     if cube_owner is not None:
                         self._view_cube_click(cube_owner)
-                    self._on_click(event.position().x(), event.position().y())
+                    self._on_click(*self._dev_xy(
+                        event.position().x(), event.position().y()))
                 else:
                     # LMB is bound to SelectRectangle only (Session
                     # 108) -- no other gesture lives on plain LMB, so

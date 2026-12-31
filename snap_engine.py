@@ -28,8 +28,23 @@ import workplane as wpm  # the Pyurcad-lineage 2D math lives here
 PRIORITY = {"isect": 4, "endpoint": 4, "center": 4, "midpoint": 4,
             "origin": 2, "on": 1}
 
-SNAP_PIXELS = 12       # catch radius on screen, constant at any zoom
-MARKER_PIXELS = 5      # half-side of the catch square, in pixels
+SNAP_PIXELS_LOGICAL = 12   # catch radius on screen (Qt pixels)
+MARKER_PIXELS_LOGICAL = 5  # half-side of the catch square (Qt pixels)
+# The two below are the same sizes in DEVICE pixels, which is what OCCT
+# counts. Equal to the logical ones until set_device_pixel_ratio() runs.
+# Modules read them with a call-time `from snap_engine import ...`,
+# so a change reaches them (keep it that way; no module-level import).
+SNAP_PIXELS = SNAP_PIXELS_LOGICAL
+MARKER_PIXELS = MARKER_PIXELS_LOGICAL
+
+
+def set_device_pixel_ratio(dpr):
+    """Scale the catch radius and marker for a scaled display
+    (2026-12-31). Called by the viewport."""
+    global SNAP_PIXELS, MARKER_PIXELS
+    import hidpi
+    SNAP_PIXELS = hidpi.scaled_pixels(SNAP_PIXELS_LOGICAL, dpr)
+    MARKER_PIXELS = hidpi.scaled_pixels(MARKER_PIXELS_LOGICAL, dpr)
 
 
 def _elslib(name_base):

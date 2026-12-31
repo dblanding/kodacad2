@@ -8070,3 +8070,13 @@ Doug built the American S-20 crane and took twelve unordered notes. Agreed first
 ### Crash-log advice moved from the README to a Help topic
 - The README's "If KodaCAD crashes" section was removed (it read as a warning to new users). The advice now lives in one place, the Help topic `docs/help/if-something-goes-wrong.md` ("If something goes wrong: what to send", group General): where `kodacad-crash.log` is, how to read it, and what to attach to an Issue. The README's Feedback section and `docs/INDEX.md` link to it.
 
+## 2026-12-31
+
+### Scaled displays: mouse positions now reach OCCT in device pixels
+
+- Report (Analysis Situs forum, Windows 4K): hovering over a part highlighted a different face than the one under the cursor. Reproduced on Linux with `QT_SCALE_FACTOR=2` (wrong) and `=1` (right).
+- Cause: Qt mouse positions are logical pixels, while the OCCT window is sized in device pixels (`width() * devicePixelRatioF()`, unchanged). Everything OCCT takes in pixels (`MoveTo`, `UpdateMousePosition`, `StartTransform`/`Transform`, `ConvertWithProj`, `Convert`, `SetPixelTolerance`) counts device pixels, but was being given logical ones. At ratio 2 the pick point sat at half the true position (up and left of the cursor, the error growing toward the lower right). Linux runs at ratio 1.0, so it never showed here.
+- Fix: `hidpi.py` (plain Python, `test_hidpi.py`) holds `to_device` and `scaled_pixels`. `KodaViewport._dev_xy` is the one place a logical position becomes a device one; `_vec2i` (view controller, wheel), the manipulator press/drag, the hover callbacks (snap engine, previews, centre-pick) and the click handed to select callbacks all use it. The 12 px catch radius and 5 px marker are scaled by the ratio (`snap_engine.set_device_pixel_ratio`; `SNAP_PIXELS` / `MARKER_PIXELS` keep their names and are read at call time), and `SetPixelTolerance` follows. `resizeEvent` re-syncs them if the ratio changes (window moved to another monitor).
+- Left in logical pixels on purpose: the spin ring and the drag-versus-click threshold (both pure Qt geometry).
+- Not testable offline: the OCCT side. Checked by `QT_SCALE_FACTOR=2`, `1.5`, `1` (new section in `docs/TESTING_CHECKLIST.md`).
+
